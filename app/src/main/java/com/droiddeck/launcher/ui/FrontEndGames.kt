@@ -61,42 +61,6 @@ internal fun GameFileFolderActions(s: FrontEndState, a: FrontEndActions, labeled
 
 
 @Composable
-internal fun UninstallEpicLauncher(s: FrontEndState, a: FrontEndActions) {
-    var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
-    SecondaryButton(stringResource(R.string.common_uninstall), enabled = !s.busy, compact = true) { asking = true }
-    if (asking) {
-        val body = stringResource(R.string.epic_client_uninstall_body)
-        ConfirmDialog(
-            title = stringResource(R.string.stores_uninstall_title, stringResource(R.string.epic_client_title)),
-            text = if (s.sessionRunning) body + "\n\n" + stringResource(R.string.epic_client_uninstall_stops) else body,
-            confirm = stringResource(R.string.common_uninstall),
-            onConfirm = { a.onUninstallEpicLauncher() },
-            onDismiss = { asking = false },
-        )
-    }
-}
-
-internal fun cloudMessage(context: android.content.Context, r: com.droiddeck.launcher.stores.CloudSaves.Result): String = when (r.result) {
-    "ok" -> when {
-        r.conflicts > 0 -> context.getString(R.string.cloud_conflict_files, r.conflicts)
-        r.files == 0 -> context.getString(R.string.cloud_up_to_date)
-        else -> context.getString(R.string.cloud_done, r.files)
-    }
-    "partial" -> when {
-        r.conflicts > 0 && r.detail.isNotEmpty() -> context.getString(R.string.cloud_conflict_files_detail, r.conflicts, r.detail)
-        r.conflicts > 0 -> context.getString(R.string.cloud_conflict_files, r.conflicts)
-        r.detail.isNotEmpty() -> context.getString(R.string.cloud_partial, r.detail)
-        else -> context.getString(R.string.cloud_not_synced)
-    }
-    "skipped" -> context.getString(when (r.reason) {
-        "not-signed-in" -> R.string.cloud_signed_out
-        "no-cloud-saves" -> R.string.cloud_none
-        else -> R.string.cloud_not_synced
-    })
-    else -> context.getString(R.string.cloud_not_synced)
-}
-
-@Composable
 internal fun ClientTag() {
     Box(Modifier.testTag("games-client-x64")) { StateChip(stringResource(R.string.mode_client_arch_x64), ChipTone.PLAIN) }
 }

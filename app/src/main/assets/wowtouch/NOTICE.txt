@@ -1,0 +1,16 @@
+Azeroth Pocket — Made in Rappace
+
+World of Warcraft sur téléphone et tablette Android, avec l’addon WoW « Streaming Touch ».
+
+Base de l’appli : DroidDeck 0.8.0 (https://github.com/Droid-Deck/DroidDeck), logiciel libre sous licence GPL-3.0.
+Le moteur (système Linux, Proton, FEX, pilotes graphiques, affichage) est le travail de l’équipe DroidDeck.
+Azeroth Pocket est une version modifiée et indépendante, elle aussi sous licence GPL-3.0.
+
+Commandes tactiles, joysticks, menu rond et Grimoire : repris de StreamTouch (Rappace), lui-même construit sur
+Moonlight (moonlight-stream.org), GPL-3.0, voir licenses/Moonlight-GPL-3.0.txt.
+Addon Streaming Touch : Rappace, licence MIT.
+Icônes : game-icons.net (Lorc, Delapouite, Caro Asercion, sbed), licence CC BY 3.0,
+voir licenses/GameIcons-CC-BY-3.0.txt (qui a dessiné quoi). La dorure et le relief sont ajoutés par l’appli.
+
+Projet non officiel, sans lien avec Blizzard Entertainment, l’équipe DroidDeck, Moonlight ou game-icons.net.
+World of Warcraft et Battle.net sont des marques de Blizzard Entertainment.

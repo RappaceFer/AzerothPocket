@@ -25,7 +25,7 @@ object StoreLanguage {
         "brazilian" to "pt-br", "portuguese" to "pt",
     )
 
-    fun selectable(store: Store): Boolean = store == Store.GOG || store == Store.EPIC
+    @Suppress("UNUSED_PARAMETER") fun selectable(store: Store): Boolean = false
 
     @JvmStatic
     fun preferredCode(context: Context): String {

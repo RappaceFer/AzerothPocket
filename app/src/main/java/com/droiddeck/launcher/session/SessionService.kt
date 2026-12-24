@@ -420,7 +420,6 @@ class SessionService : Service() {
             SessionPrefs.screenEffectsProfileId(SessionState.mode, resolvedGameId, SessionState.program),
         )
         com.droiddeck.launcher.stores.battlenet.BattleNetClient.clearRequests(LinuxRuntime.sessionRoot(this))
-        QuestSteamVrLaunch.clearRequest(this)
         val gen = synchronized(SessionState.startLock) {
             synchronized(stopLock) {
                 SessionState.steamClientArch = null
@@ -596,7 +595,6 @@ class SessionService : Service() {
         SessionArtifacts.finishAbandoned(this, beforeGuestStart = true)
         VacDiagnostics.arm(this)
         com.droiddeck.launcher.agent.AgentGuest.reset(this)
-        com.droiddeck.launcher.stores.gog.GogComet.begin()
         com.droiddeck.launcher.stores.StoreLaunchRequests.start(this)
 
         val sessionDir = openSessionFolder()
@@ -624,9 +622,6 @@ class SessionService : Service() {
         val size = SessionState.outputSize
         val guest = ArrayList<String>()
         val steamHere = SessionState.mode == MODE_STEAM || SessionState.mode == MODE_DESKTOP
-        runCatching { SessionEvents.step("components-xbox") { XboxBackCompatComponents.ensure(this) } }
-            .onSuccess { if (it != null) Log.i(TAG, it) }
-            .onFailure { Log.w(TAG, "original Xbox components", it) }
         runCatching { SessionEvents.step("components-republish") { ComponentsManager.republish(this) } }
             .onSuccess { if (it) Log.i(TAG, "component selections published for the installed Proton builds") }
             .onFailure { Log.w(TAG, "component selections", it) }
@@ -644,7 +639,6 @@ class SessionService : Service() {
             abandonStart(gen, sessionDir)
             return
         }
-        if (steamHere) guest.add("DD_EPIC_APP_ID=" + com.droiddeck.launcher.stores.epic.EpicClient.shortcutAppId)
         val fastPathAt = guest.size
 
         val pulse = SessionEvents.step("audio") { startAudio(guest, sessionDir, directAudioPack) }
@@ -665,6 +659,7 @@ class SessionService : Service() {
 
         guest.add("DD_WIDTH=" + size.first)
         guest.add("DD_HEIGHT=" + size.second)
+        if (noSteamGame()) com.droiddeck.launcher.wowtouch.FondBnet.ecrire(this, LinuxRuntime.rootDir(this), size.first, size.second)
         if (noSteamGame()) runCatching {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)
@@ -701,12 +696,6 @@ class SessionService : Service() {
         }
         val noSteamGame = noSteamGame()
         if (noSteamGame) guest.add("DD_PIN_CORES=0")
-        if ((steamHere || SessionState.program == NoSteamLaunch.EPIC) && com.droiddeck.launcher.stores.epic.EpicClient.read(this).installed) {
-            runCatching { SessionEvents.step("epic-library") { com.droiddeck.launcher.stores.epic.EpicClientLibrary.sync(this) } }
-                .onFailure { Log.w(TAG, "Epic library sync failed", it) }
-            runCatching { SessionEvents.step("epic-install-dir") { com.droiddeck.launcher.stores.epic.EpicClient.prepareInstallDir(this) } }
-                .onFailure { Log.w(TAG, "Epic install directory setup failed", it) }
-        }
         if (steamHere || noSteamGame) {
             val listing = if (steamHere) SessionEvents.step("added-games-listing") { com.droiddeck.launcher.frontend.AddedGamesPublisher.sessionListing(this) } else {
                 val added = SessionEvents.step("added-games-scan") { com.droiddeck.launcher.frontend.AddedGames.scan(this) }
@@ -1199,7 +1188,7 @@ class SessionService : Service() {
         Log.i(TAG, "vkbridge: on (${com.droiddeck.launcher.core.DeviceSupport.gpuName(this)}, ${SessionPrefs.vkBridgeMode(this)} mode), socket $socket")
     }
     private fun noSteamGame(): Boolean =
-        SessionState.mode == MODE_RUN && SessionState.program in setOf(NoSteamLaunch.PROTON_RUN, NoSteamLaunch.EPIC, NoSteamLaunch.BATTLENET)
+        SessionState.mode == MODE_RUN && SessionState.program in setOf(NoSteamLaunch.PROTON_RUN, NoSteamLaunch.BATTLENET)
 
     private fun startAudio(guest: MutableList<String>, sessionDir: File, directAudioPack: Boolean): PulseAudioComponent {
         val wantsDirectAudio = directAudioPack &&
@@ -2008,8 +1997,7 @@ class SessionService : Service() {
         launchWatcher?.stopWatching()
         listOf("steam-sleep", "steam-sleep-state", "steam-sleep-ready", "steam-wake", "steam-wake.tmp",
             "steam-native-sleep", "steam-native-sleep.tmp", "steam-native-ready", "steam-native-ready.tmp",
-            RUN_STATUS, "$RUN_STATUS.tmp", "epic-game", "epic-game.tmp", com.droiddeck.launcher.stores.epic.EpicClient.PLAYING,
-            com.droiddeck.launcher.stores.epic.EpicClient.OPEN, com.droiddeck.launcher.stores.epic.EpicClient.FOCUSED_APP
+            RUN_STATUS, "$RUN_STATUS.tmp", "epic-game", "epic-game.tmp"
         ).forEach { File(dir, it).delete() }
         val gen = sessionGen
         @Suppress("DEPRECATION")
@@ -2338,7 +2326,6 @@ class SessionService : Service() {
                 SessionState.guestPid = -1
                 com.droiddeck.launcher.agent.AgentGuest.stop()
                 com.droiddeck.launcher.stores.StoreLaunchRequests.stop()
-                Thread({ com.droiddeck.launcher.stores.CloudSaves.uploadAllDirty(applicationContext, "session-end", running = false) }, "cloud-session-end").start()
                 runCatching { com.droiddeck.launcher.agent.AgentEnv.endSession(this) }
                     .onFailure { Log.w(TAG, "clearing the agent's session environment", it) }
                 releaseLocks()
@@ -2353,9 +2340,6 @@ class SessionService : Service() {
                     SessionEvents.fail(code, message, failureStatus)
                 }
                 SessionState.steamVr = false
-                com.droiddeck.launcher.glasses.Glasses.cancelSteamVrStart()
-                com.droiddeck.launcher.glasses.Glasses.setVrActive(false)
-                com.droiddeck.launcher.glasses.Glasses.set3dForVr(false)
                 SessionState.notifyEnded(status)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -2420,7 +2404,7 @@ class SessionService : Service() {
         updateDownloadMonitoring()
         val stoppedGen = sessionGen
         val stoppedSession = SessionState.sessionId
-        val launcherEnded = SessionState.mode == MODE_STEAM || SessionState.mode == MODE_DESKTOP || SessionState.program == NoSteamLaunch.EPIC ||
+        val launcherEnded = SessionState.mode == MODE_STEAM || SessionState.mode == MODE_DESKTOP ||
             SessionState.program == NoSteamLaunch.BATTLENET
         SessionState.stopRequested = false
         GpuClockPin.stop(this)
@@ -2463,7 +2447,6 @@ class SessionService : Service() {
             if (prootPid > 1 || auxiliary.isNotEmpty()) {
                 Thread({
                     if (prootPid > 1 && steamClientMayRun) askSteamToExit(prootPid)
-                    com.droiddeck.launcher.stores.gog.GogComet.end(stoppedSession)
                     auxiliary.forEach { (pid, started) -> teardown(pid, started) }
                     if (prootPid > 1) teardown(prootPid, workerSession = workers)
                     else com.droiddeck.launcher.runtime.GuestWorkers.stopGuests(workers)
@@ -2476,7 +2459,6 @@ class SessionService : Service() {
                 Thread({ pruneSystemVulkanRuntime() }, "system-vulkan-prune").start()
                 Thread({
                     com.droiddeck.launcher.runtime.GuestWorkers.stopGuests(workers)
-                    com.droiddeck.launcher.stores.gog.GogComet.end(stoppedSession)
                     finishSessionStop(status, stoppedGen, collectEnded)
                     if (launcherEnded) importLauncherGames()
                 }, "gog-session-stop").start()
@@ -2487,8 +2469,6 @@ class SessionService : Service() {
     }
 
     private fun importLauncherGames() {
-        runCatching { com.droiddeck.launcher.stores.epic.EpicClientLibrary.importClientGames(this) }
-            .onFailure { Log.w(TAG, "client library scan failed: ${it.javaClass.simpleName}") }
         runCatching { com.droiddeck.launcher.stores.battlenet.BattleNetClient.syncAccount(this) }
             .onFailure { Log.w(TAG, "Battle.net sign-in check failed: ${it.javaClass.simpleName}") }
         com.droiddeck.launcher.stores.StoresState.notifyLibraryChanged(this)
@@ -2806,7 +2786,6 @@ class SessionService : Service() {
             displayId: Int = Display.DEFAULT_DISPLAY,
             frontendSteamGame: Boolean = false,
         ) {
-            SteamClientPrefetch.cancel()
             SessionState.activityDisplayId = displayId
             val intent = Intent(context, SessionService::class.java).putExtra(EXTRA_MODE, mode)
                 .putExtra(EXTRA_DISPLAY_ID, displayId)

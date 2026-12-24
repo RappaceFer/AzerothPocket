@@ -26,62 +26,6 @@ object SelfInstaller {
     fun permissionIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 
-    fun download(context: Context, apk: AppUpdates.Apk, progress: (Int) -> Unit): File {
-        val dir = File(context.cacheDir, "updates")
-        dir.listFiles()?.forEach { if (it.name != apk.name) FileUtils.delete(it) }
-        dir.mkdirs()
-        val target = File(dir, apk.name)
-        val ok = Downloader.downloadFile(apk.url, target, true, apk.sha256) { f -> progress(if (f < 0) -1 else (f * 100).toInt()) }
-        if (!ok) throw IOException(context.getString(R.string.selfinst_download_failed))
-        try {
-            if (apk.size > 0 && target.length() != apk.size) {
-                throw IOException(context.getString(R.string.selfinst_size_mismatch))
-            }
-            if (!apk.sha256.equals(Hashes.sha256(target), ignoreCase = true)) {
-                throw IOException(context.getString(R.string.selfinst_checksum_mismatch))
-            }
-            validateDownloaded(context, target, apk)
-        } catch (e: Exception) {
-            FileUtils.delete(target)
-            throw e
-        }
-        return target
-    }
-
-    private fun validateDownloaded(context: Context, file: File, apk: AppUpdates.Apk) {
-        if (apk.packageName != context.packageName) {
-            throw IOException(context.getString(R.string.selfinst_wrong_package, apk.packageName, context.packageName))
-        }
-        if (!apk.signerSha256.equals(BuildConfig.RELEASE_SIGNER, ignoreCase = true)) {
-            throw IOException(context.getString(R.string.selfinst_metadata_signer))
-        }
-        @Suppress("DEPRECATION")
-        val flags = if (Build.VERSION.SDK_INT >= 28) {
-            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-        } else {
-            PackageManager.GET_SIGNATURES
-        }
-        val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, flags)
-            ?: throw IOException(context.getString(R.string.selfinst_unreadable))
-        if (info.packageName != context.packageName) {
-            throw IOException(context.getString(R.string.selfinst_apk_wrong_package, info.packageName, context.packageName))
-        }
-        @Suppress("DEPRECATION")
-        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-        if (code != apk.versionCode.toLong()) {
-            throw IOException(context.getString(R.string.selfinst_version_mismatch, code, apk.versionCode))
-        }
-        if (code < BuildConfig.VERSION_CODE.toLong()) {
-            throw IOException(context.getString(R.string.selfinst_downgrade, code, BuildConfig.VERSION_CODE))
-        }
-
-        val digests = archiveSignerDigests(info)
-        if (digests.isEmpty()) throw IOException(context.getString(R.string.selfinst_no_signing))
-        if (digests.none { it.equals(BuildConfig.RELEASE_SIGNER, ignoreCase = true) }) {
-            throw IOException(context.getString(R.string.selfinst_wrong_signer))
-        }
-    }
-
     @Suppress("DEPRECATION")
     internal fun archiveSignerDigests(info: android.content.pm.PackageInfo): List<String> {
         val certs = (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else null) ?: info.signatures

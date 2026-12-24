@@ -1,5 +1,6 @@
 package com.droiddeck.launcher.ui
 
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.ui.platform.testTag
 import com.droiddeck.launcher.R
 import androidx.compose.ui.res.stringResource
@@ -195,21 +196,15 @@ internal fun SideRail(
 // Solid icons in the Steam Deck menu's style; where Steam has the same place (Library, Store, Downloads, Settings) its glyph is used.
 internal fun railLabelIcon(key: String): Pair<Int, ImageVector> = when (key) {
     "steam" -> R.string.rail_steam to Icons.Filled.SportsEsports
+    "addons" -> R.string.game_tab_addons to Icons.Filled.Extension
     "games" -> R.string.rail_games to Icons.Filled.GridView
-    "soundtracks" -> R.string.rail_music to SoundtrackIcon
     "stores" -> R.string.rail_stores to Icons.Filled.LocalOffer
     "downloads" -> R.string.stores_tab_downloads to Icons.Filled.Download
-    "desktop" -> R.string.rail_desktop to Icons.Filled.DesktopWindows
     "components" -> R.string.rail_components to Icons.Filled.Layers
-    "agent" -> R.string.rail_agent to Icons.Filled.Terminal
-    "android-apps" -> R.string.rail_apps to Icons.Filled.Apps
     "setup" -> R.string.rail_setup to Icons.Filled.Settings
     "storage" -> R.string.rail_storage to Icons.Filled.SdStorage
-    "sync" -> R.string.rail_sync to Icons.Filled.Sync
-    "decky" -> R.string.rail_decky to DeckyIcon
-    "boot-movies" -> R.string.rail_boot_movies to Icons.Filled.Movie
     NavTabs.MORE -> R.string.rail_more to Icons.Filled.MoreHoriz
-    else -> R.string.rail_updates to updatesIcon(RunningBuild.kind())
+    else -> R.string.rail_setup to Icons.Filled.Settings
 }
 
 internal fun setupNeedsAttention(s: FrontEndState): Boolean = !s.ready || (s.available != null && s.available != s.installed) ||
@@ -217,8 +212,6 @@ internal fun setupNeedsAttention(s: FrontEndState): Boolean = !s.ready || (s.ava
 
 internal fun railBadge(s: FrontEndState, key: String, setupNeedsAttention: Boolean = setupNeedsAttention(s)): Boolean = when (key) {
     "setup" -> setupNeedsAttention
-    "sync" -> com.droiddeck.launcher.sync.Syncthing.needsAttention
-    "updates" -> s.updates.hasUpdate
     NavTabs.MORE -> NavTabs.more(s).any { it != NavTabs.MORE && railBadge(s, it, setupNeedsAttention) }
     else -> false
 }

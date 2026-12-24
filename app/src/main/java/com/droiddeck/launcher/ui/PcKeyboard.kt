@@ -178,8 +178,7 @@ private fun RowScope.KeyCap(
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val hovered by src.collectIsHoveredAsState()
-    val (pointedAt, laser) = com.droiddeck.launcher.session.xr.rememberXrPointed()
-    val pointed = hoverFeedback && (hovered || laser.value)
+    val pointed = hoverFeedback && hovered
     var down by remember { mutableStateOf(false) }
     val fill by animateColorAsState(
         when {
@@ -195,7 +194,6 @@ private fun RowScope.KeyCap(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.weight(weight).fillMaxHeight()
-            .then(pointedAt)
             .graphicsLayer { scaleX = 1f + (scale - 1f) * size.height / size.width; scaleY = scale }
             .background(fill, RoundedCornerShape(7.dp))
             .glideBorder(if (hoverFeedback) pointed || down else focused, RoundedCornerShape(7.dp), pal.signal, if (lit) pal.signal.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.12f))

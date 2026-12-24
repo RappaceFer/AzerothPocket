@@ -108,13 +108,9 @@ object DualScreen {
         docked && !wasDocked && mode == MODE_AUTO && automaticOnBuiltIn
 
     fun dockedToDisplay(displayManager: DisplayManager, primaryDisplayId: Int): Boolean {
-        val glasses = com.droiddeck.launcher.glasses.Glasses.state.value
-        val external = displayManager.getDisplays().filter {
+        return displayManager.getDisplays().any {
             it.isValid && it.displayId != primaryDisplayId && it.state != Display.STATE_OFF && displayType(it) == TYPE_EXTERNAL
         }
-        val glassesId = glasses.displayId.takeIf { it != Display.INVALID_DISPLAY }
-            ?: com.droiddeck.launcher.glasses.Glasses.selectGlassesDisplay(external, glasses.present)?.displayId
-        return external.any { it.displayId != glassesId && com.droiddeck.launcher.glasses.Glasses.selectGlassesDisplay(listOf(it), false) == null }
     }
 
     fun anyDisplay(displayManager: DisplayManager, primaryDisplayId: Int): Display? =

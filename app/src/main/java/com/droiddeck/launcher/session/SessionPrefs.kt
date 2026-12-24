@@ -94,7 +94,10 @@ object SessionPrefs {
         prefs(context).edit().putInt("orientation", orientation).apply()
     }
 
-    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null): Int {
+    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null): Int =
+        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE // Azeroth Pocket : toujours paysage
+
+    fun windowOrientationDroidDeck(context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null): Int {
         val modeKey = when (mode) {
             "steam", SessionService.MODE_STEAM, SessionService.MODE_RUN -> "orientation.steam"
             "desktop", SessionService.MODE_DESKTOP -> "orientation.desktop"
@@ -1146,6 +1149,19 @@ object SessionPrefs {
 
     fun applyNtsyncDefault(context: Context) {
         val prefs = prefs(context)
+        // Azeroth Pocket : Battle.net plante avec ntsync et avec wineserver (« unexpected error ») ; esync par défaut
+        // (une fois, l'utilisateur peut changer).
+        if (!prefs.getBoolean("azerothEsyncV1", false)) {
+            prefs.edit()
+                .putBoolean("fastSync", false)
+                .putBoolean("fsyncFirst", false)
+                .putBoolean("syncFallback", true)
+                .putBoolean("azerothEsyncV1", true)
+                .putBoolean("ntsyncDefaultV1", true)
+                .putBoolean("azerothWineserverV1", true)
+                .apply()
+            return
+        }
         if (prefs.getBoolean("ntsyncDefaultV1", false)) return
         prefs.edit()
             .putBoolean("fastSync", true)
@@ -1603,7 +1619,7 @@ object SessionPrefs {
     )
 
     fun bootMovie(context: Context): String =
-        prefs(context).getString("bootMovie", BootMovie.DROIDDECK_30) ?: BootMovie.DROIDDECK_30
+        prefs(context).getString("bootMovie", "") ?: ""
     fun setBootMovie(context: Context, id: String) { prefs(context).edit().putString("bootMovie", id).apply() }
     fun bootMovieSound(context: Context): Boolean = prefs(context).getBoolean("bootMovieSound", true)
     fun setBootMovieSound(context: Context, on: Boolean) { prefs(context).edit().putBoolean("bootMovieSound", on).apply() }

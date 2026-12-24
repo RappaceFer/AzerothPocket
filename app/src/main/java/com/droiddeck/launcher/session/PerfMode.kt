@@ -56,7 +56,7 @@ object PerfMode {
         val peak = try {
             Settings.System.getFloat(context.contentResolver, "peak_refresh_rate")
         } catch (_: Throwable) { 0f }
-        return if (peak >= 1f) peak else Float.POSITIVE_INFINITY
+        return com.droiddeck.launcher.wowtouch.Economie.plafondHz(context, if (peak >= 1f) peak else Float.POSITIVE_INFINITY)
     }
 
     private fun refreshCap(context: Context, refreshLimit: Int): Float =

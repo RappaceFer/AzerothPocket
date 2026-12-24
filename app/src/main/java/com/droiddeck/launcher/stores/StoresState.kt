@@ -85,7 +85,6 @@ object StoresState {
             do {
                 seen = refreshRequests.get()
                 runCatching { com.droiddeck.launcher.stores.battlenet.BattleNetClient.syncAccount(app) }
-                runCatching { com.droiddeck.launcher.stores.steam.SteamStore.syncAccount(app) }
                 val found = Store.entries.mapNotNull { store -> StoreAccounts.displayName(app, store)?.let { store to it } }
                 val onDisk = StoreInstallRoot.gameFolders(app).mapNotNull { folder ->
                     StoreGameSidecar.read(folder)?.takeIf { it.isInstalled || it.state == StoreGameSidecar.STATE_UPDATING }?.let { InstalledStoreGame(it, folder) }
@@ -102,7 +101,6 @@ object StoresState {
                         engine = version
                         accountsLoaded = true
                     }
-                    com.droiddeck.launcher.stores.gog.GogMaintenance.checkInstalled(app, onDisk)
                 }
             } while (!refreshRequests.compareAndSet(seen, 0))
         }
@@ -142,8 +140,6 @@ object StoresState {
     fun detailItem(store: Store, id: String): CatalogItem? = detailCatalogItem(
         store, id, library[store].orEmpty(),
         found[store].orEmpty() + when (store) {
-            Store.ITCH -> com.droiddeck.launcher.stores.itch.ItchBrowseState.items + com.droiddeck.launcher.stores.itch.ItchCollections.items()
-            Store.GAMEJOLT -> com.droiddeck.launcher.stores.gamejolt.GameJoltBrowseState.items + com.droiddeck.launcher.stores.gamejolt.GameJoltCollections.items()
             else -> emptyList()
         },
         shelves[store],
@@ -203,21 +199,10 @@ object StoresState {
         background("stores-signout") {
             val backend = backends[store]
             backend?.signOut(app)
-            if (store == Store.GOG) com.droiddeck.launcher.stores.gog.GogComet.replaceAccount { StoreAccounts.clear(app, store) }
-            else if (store != Store.XBOX || backend == null) StoreAccounts.clear(app, store)
+            StoreAccounts.clear(app, store)
             StoreLibraryCache.clear(app, store)
-            if (store == Store.GAMEJOLT) {
-                com.droiddeck.launcher.stores.gamejolt.GameJoltCollections.clear()
-                com.droiddeck.launcher.stores.gamejolt.GameJoltUpdates.clear(app)
-            }
-            if (store == Store.ITCH) {
-                com.droiddeck.launcher.stores.itch.ItchCollections.clear()
-                com.droiddeck.launcher.stores.itch.ItchUpdates.clear(app)
-            }
             main.post {
-                if (store == Store.XBOX && StoreAccounts.signedInAs(app, store) != null) return@post
                 accounts.remove(store); library.remove(store); status.remove(store); problems.remove(store); libraryAsked.remove(store)
-                if (store == Store.GOG) com.droiddeck.launcher.stores.gog.GogMaintenance.reset()
                 logLine("${store.label}: signed out")
             }
         }
@@ -237,8 +222,6 @@ object StoresState {
     }
 
     var pendingInstall by mutableStateOf<CatalogItem?>(null)
-    var itchPicking by mutableStateOf<CatalogItem?>(null)
-    var gameJoltPicking by mutableStateOf<CatalogItem?>(null)
 
     /** Store cards whose free game is being added to the account. */
     val claiming = mutableStateMapOf<String, Boolean>()
@@ -263,9 +246,6 @@ object StoresState {
 
     fun requestInstall(context: Context, item: CatalogItem) {
         askForNotifications(context)
-        if (item.store == Store.STEAM) { com.droiddeck.launcher.stores.steam.SteamStore.requestInstall(context, item); return }
-        if (item.store == Store.ITCH && item.extra["uploadId"].isNullOrEmpty()) { itchPicking = item; return }
-        if (item.store == Store.GAMEJOLT && item.extra["buildId"].isNullOrEmpty()) { gameJoltPicking = item; return }
         if (isUnfinished(item)) { install(context, item); return }
         val targets = StoreInstallRoot.targets(context)
         val preferred = StoreInstallRoot.defaultTarget(context)
@@ -282,7 +262,6 @@ object StoresState {
 
     fun install(context: Context, item: CatalogItem, root: java.io.File? = null, language: String? = null) {
         val app = context.applicationContext
-        if (item.store == Store.STEAM) { com.droiddeck.launcher.stores.steam.SteamStore.restore(app, item); return }
         val targetRoot = root ?: StoreInstallRoot.defaultTarget(app)?.root ?: StoreInstallRoot.installRoot(app)
         if (item.store == Store.BATTLENET && !com.droiddeck.launcher.stores.battlenet.BattleNetInstall.headless(item)) {
             backends[item.store]?.install(app, item, targetRoot)
@@ -344,8 +323,6 @@ object StoresState {
             main.post {
                 installed = installed.filterNot { it.folder.absolutePath == game.folder.absolutePath }
                 uninstalling.remove(key)
-                if (game.sidecar.store == Store.ITCH) com.droiddeck.launcher.stores.itch.ItchUpdates.applied(app, key)
-                if (game.sidecar.store == Store.GAMEJOLT) com.droiddeck.launcher.stores.gamejolt.GameJoltUpdates.applied(app, key)
             }
         })
         main.post(onDone)
@@ -370,13 +347,6 @@ object StoresState {
     fun init(context: Context) {
         appContext = context.applicationContext
         StoreLogFiles.prune(context)
-        val overlay = java.io.File(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(context), "root/.local/share/droiddeck/epic-overlay")
-        if (overlay.exists()) background("epic-overlay-cleanup") { overlay.deleteRecursively(); Log.i(TAG, "removed the old EOS overlay download") }
-        val app = context.applicationContext
-        Thread({
-            runCatching { CloudSaves.uploadAllDirty(app, "recovery") }
-                .onFailure { Log.w(TAG, "cloud save recovery failed", it) }
-        }, "cloud-recovery").start()
     }
 
     internal fun post(block: () -> Unit) = main.post(block)

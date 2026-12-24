@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.droiddeck.launcher.agent.AgentHost
 import com.droiddeck.launcher.session.SessionPrefs
 
 internal enum class TabPlace { BAR, MORE, HIDDEN }
@@ -26,13 +25,13 @@ internal object DeveloperTools {
 
 internal object NavTabs {
     const val MORE = "more"
-    val ALL = listOf("steam", "desktop", "games", "downloads", "setup", "updates", "stores", "soundtracks", "components", "storage", "sync", "decky", "boot-movies", "android-apps", "agent")
-    val DEFAULT_SHELVED = setOf("stores", "soundtracks", "components", "storage", "sync", "decky", "boot-movies", "agent")
-    val DEFAULT_HIDDEN = setOf("android-apps", "agent")
-    private val SHELVED_WHEN_NEW = setOf("storage", "sync", "decky", "boot-movies", "agent")
-    private val OLD_ORDER = listOf("steam", "games", "soundtracks", "stores", "downloads", "desktop", "agent", "components", "android-apps", "storage", "sync", "setup", "updates")
-    private val OLD_SHELVED = setOf("soundtracks", "agent", "storage", "sync")
-    private const val LAYOUT_VERSION = 2
+    val ALL = listOf("steam", "addons", "setup", "stores")
+    val DEFAULT_SHELVED = emptySet<String>()
+    val DEFAULT_HIDDEN = emptySet<String>()
+    private val SHELVED_WHEN_NEW = setOf("storage", "decky", "boot-movies", "agent")
+    private val OLD_ORDER = listOf("steam", "games", "soundtracks", "stores", "downloads", "desktop", "agent", "components", "android-apps", "storage", "setup")
+    private val OLD_SHELVED = setOf("soundtracks", "agent", "storage")
+    private const val LAYOUT_VERSION = 3
 
     var order by mutableStateOf(ALL)
         private set
@@ -65,6 +64,13 @@ internal object NavTabs {
     // decided which tabs existed. A layout someone had already touched keeps showing what it showed then.
     private fun migrate(context: Context) {
         if (SessionPrefs.navTabLayoutVersion(context) >= LAYOUT_VERSION) return
+        if (SessionPrefs.navTabLayoutVersion(context) == 2) {
+            SessionPrefs.setNavTabOrder(context, ALL)
+            SessionPrefs.setNavTabShelved(context, emptySet())
+            SessionPrefs.setNavTabHidden(context, emptySet())
+            SessionPrefs.finishTabSwitchMigration(context, LAYOUT_VERSION)
+            return
+        }
         val legacy = SessionPrefs.legacyTabSwitches(context)
         if (legacy.touched) {
             if (SessionPrefs.navTabOrder(context).isEmpty()) SessionPrefs.setNavTabOrder(context, OLD_ORDER)
@@ -91,7 +97,7 @@ internal object NavTabs {
     }
 
     fun available(s: FrontEndState, key: String): Boolean = when (key) {
-        "agent" -> AgentHost.available
+        "agent" -> false
         else -> true
     }
 
@@ -116,7 +122,8 @@ internal object NavTabs {
 
     fun more(s: FrontEndState) = listed(s).filter { place(s, it) == TabPlace.MORE }
 
-    fun bar(s: FrontEndState): List<String> = listed(s).filter { place(s, it) == TabPlace.BAR } + MORE
+    fun bar(s: FrontEndState): List<String> = listed(s).filter { place(s, it) == TabPlace.BAR } +
+        if (more(s).isEmpty()) emptyList() else listOf(MORE)
 
     fun setHidden(context: Context, key: String, hide: Boolean) {
         hidden = if (hide && hideable(key)) hidden + key else hidden - key

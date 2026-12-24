@@ -195,9 +195,11 @@ fun LoadingOverlay(
             modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
         ) {
             key(flood == null) {
-                LogoThrobber(
-                    Modifier.width(if (ended) 88.dp else 110.dp).onGloballyPositioned { ball = throbberBall(it.boundsInRoot()).also { b -> ThrobberSpot.ball = b } },
-                    running = !ended && flood == null,
+                // Azeroth Pocket : notre logo au lieu du D de DroidDeck.
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(com.droiddeck.launcher.R.drawable.ap_embleme), null,
+                    Modifier.width(if (ended) 120.dp else 150.dp).height(if (ended) 120.dp else 150.dp)
+                        .onGloballyPositioned { ball = throbberBall(it.boundsInRoot()).also { b -> ThrobberSpot.ball = b } },
                 )
             }
             Spacer(Modifier.height(30.dp))
@@ -223,7 +225,6 @@ fun LoadingOverlay(
             maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = 120.dp, end = 120.dp, bottom = 28.dp),
         )
-        if (!ended && onCancel != null) CancelHint(onCancel, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp))
         if (!ended && onShareLogs != null) androidx.compose.material3.TextButton(
             onClick = onShareLogs, modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 12.dp).testTag("loading-report"),
         ) { Text(stringResource(R.string.report_problem), fontSize = 13.sp, color = colors.onSurfaceVariant) }

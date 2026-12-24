@@ -63,6 +63,8 @@ class WowChat(
     val open: Boolean get() = request != null || asking
 
     fun chatOpened() {
+        // Azeroth Pocket : pas de bandeau « Saisie du chat » (micro / clavier Android), on a notre clavier StreamTouch.
+        if (com.droiddeck.launcher.wowtouch.TouchConfig.tactileActif(context)) return
         if (open) return
         when (val mode = remembered) {
             null -> asking = true

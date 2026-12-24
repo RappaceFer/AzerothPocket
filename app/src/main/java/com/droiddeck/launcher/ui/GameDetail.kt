@@ -1,5 +1,7 @@
 package com.droiddeck.launcher.ui
 
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import android.widget.Toast
@@ -108,7 +110,6 @@ import com.droiddeck.launcher.session.GameSaves
 import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.session.SessionState
 import com.droiddeck.launcher.stores.CatalogItem
-import com.droiddeck.launcher.stores.CloudSaves
 import com.droiddeck.launcher.stores.InstalledStoreGame
 import com.droiddeck.launcher.stores.Lookup
 import com.droiddeck.launcher.stores.Store
@@ -118,17 +119,10 @@ import com.droiddeck.launcher.stores.StoreInstallRoot
 import com.droiddeck.launcher.stores.StoreLanguage
 import com.droiddeck.launcher.stores.StoreSizes
 import com.droiddeck.launcher.stores.StoresState
-import com.droiddeck.launcher.stores.gamejolt.GameJoltApi
 import com.droiddeck.launcher.stores.battlenet.BattleNetInstall
 import com.droiddeck.launcher.stores.download.DownloadQueue
 import com.droiddeck.launcher.stores.download.DownloadState
 import com.droiddeck.launcher.stores.formatBytes
-import com.droiddeck.launcher.stores.xbox.XboxBackend
-import com.droiddeck.launcher.stores.xbox.XboxCloudGames
-import com.droiddeck.launcher.stores.xbox.XboxContent
-import com.droiddeck.launcher.stores.xbox.xboxCloud
-import com.droiddeck.launcher.stores.xbox.xboxPc
-import com.droiddeck.launcher.stores.xbox.XboxRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -256,8 +250,6 @@ internal fun GameDetail(
                     Spacer(Modifier.weight(1f))
                     if (!s.shortcutPicker) CompositionLocalProvider(LocalPillButtons provides true) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (installed != null && installed.sidecar.store == Store.ITCH) ItchCheckButton(installed)
-                            if (installed != null && installed.sidecar.store == Store.GAMEJOLT) GameJoltCheckButton(installed)
                             FavoriteButton(favoriteKey)
                             RemoveButton(title, game, installed, a)
                         }
@@ -293,7 +285,7 @@ internal fun GameDetail(
                                 stringResource(R.string.game_tab_achievements_count, stringResource(R.string.achievements_title), achievementState.done, list.size)
                             } ?: stringResource(R.string.achievements_title)
                             GameTab.LAUNCH -> stringResource(R.string.game_tab_launch)
-                            GameTab.SAVES -> stringResource(if (CloudSaves.supports(Store.byId(source))) R.string.game_tab_saves_cloud else R.string.games_saves)
+                            GameTab.SAVES -> stringResource(R.string.games_saves)
                             GameTab.ADDONS -> stringResource(R.string.game_tab_addons)
                             GameTab.INSTALL -> stringResource(R.string.game_tab_install)
                         }
@@ -496,15 +488,15 @@ private fun TabBarBumper(label: String, description: String, leading: Boolean, o
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.padding(start = if (leading) 0.dp else 3.dp, end = if (leading) 3.dp else 0.dp)
-            .size(width = 46.dp, height = 44.dp)
+            .size(width = 58.dp, height = 44.dp)
             .clip(cap).background(colors.surfaceVariant).border(1.dp, pal.line2, cap)
             .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
-        Text(
-            label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(start = if (leading) 4.dp else 0.dp, end = if (leading) 0.dp else 4.dp),
+        androidx.compose.material3.Icon(
+            if (label == "LB") androidx.compose.material.icons.Icons.Filled.ChevronLeft else androidx.compose.material.icons.Icons.Filled.ChevronRight,
+            contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -548,11 +540,10 @@ internal fun GameActions(
             }
             !cloud && (game != null || installed != null) -> {
                 val gone = storeKey?.let { StoresState.uninstalling[it] }
-                val xboxBusy = store == Store.XBOX && id != null && XboxContent.busy(id)
                 val preparing = (game?.launchKey ?: storeKey)?.let { it in s.preparingGames } == true
                 if (lead) PrimaryButton(
                     stringResource(if (preparing) R.string.store_starting else R.string.stores_play),
-                    enabled = !s.busy && !preparing && gone == null && download == null && !xboxBusy && (store != Store.GOG || installed?.sidecar?.isInstalled != false),
+                    enabled = !s.busy && !preparing && gone == null && download == null,
                     main = true, icon = Icons.Filled.PlayArrow, modifier = leadOn,
                 ) {
                     if (game != null) a.onSteamGame(game) else if (store != null && id != null) launchStoreGame(store, id, s, a)
@@ -563,24 +554,6 @@ internal fun GameActions(
                             FileButtons(game, a)
                             GameShortcutMenu(game, a)
                         }
-                    }
-                    if (store == Store.ITCH && installed != null) ItchUpdateButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
-                    if (store == Store.GAMEJOLT && installed != null) GameJoltUpdateButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
-                    if (store == Store.GAMEJOLT && installed != null) GameJoltVersionButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
-                    if (inStore && store == Store.GAMEJOLT && installed != null) {
-                        SecondaryButton(stringResource(R.string.stores_view_on, Store.GAMEJOLT.shortLabel)) {
-                            openUrl(ctx, item?.storeUrl.orEmpty().ifBlank { GameJoltApi.pageUrl("game", installed.sidecar.id) })
-                        }
-                    }
-                    if (store == Store.EA && installed != null) EaUpdateButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
-                    if (store == Store.GOG && installed != null) GogMaintenanceActions(installed)
-                    if (store == Store.XBOX && id != null) XboxInstalledStream(id, game?.name ?: item?.title.orEmpty(), item)
-                    if (store == Store.XBOX && installed != null && id != null) {
-                        SecondaryButton(stringResource(R.string.stores_xbox_update), enabled = download == null && !XboxRuntime.isActive(id)) {
-                            runCatching { XboxBackend.update(ctx, installed) }
-                                .onFailure { StoresState.problems[Store.XBOX] = it.message ?: ctx.getString(R.string.stores_xbox_close_first) }
-                        }
-                        SecondaryButton(stringResource(R.string.stores_xbox_manage), enabled = download == null) { XboxContent.manage(ctx, installed) }
                     }
                     if (store == Store.BATTLENET) {
                         if (installed != null && id != null) {
@@ -616,24 +589,8 @@ internal fun GameActions(
                 }
                 if (rest) ConfirmButton(stringResource(R.string.stores_dl_clear), stringResource(R.string.stores_dl_cancel_confirm), compact = true) { DownloadQueue.clear(ctx, failed.key) }
             }
-            cloud -> {
-                val cloudId = game.storeId.orEmpty()
-                if (lead) XboxStreamButton(cloudId, game.name, main = true, modifier = leadOn)
-                if (rest && item?.installable == true && item.xboxPc) {
-                    SecondaryButton(
-                        if (StoresState.isUnfinished(item)) stringResource(R.string.stores_resume_install)
-                        else if (downloadBytes > 0) stringResource(R.string.stores_install_size, formatBytes(downloadBytes))
-                        else stringResource(R.string.stores_install),
-                    ) { StoresState.requestInstall(ctx, item) }
-                }
-                if (rest && item != null && StoresState.isUnfinished(item)) ConfirmButton(stringResource(R.string.stores_dl_clear), stringResource(R.string.stores_dl_cancel_confirm), compact = true) { StoresState.clearUnfinished(ctx, item) }
-                if (rest) XboxLibraryButton(cloudId, item)
-            }
+            cloud -> {}
             store == Store.BATTLENET && item != null -> if (lead) InstallButton(stringResource(R.string.stores_install), leadOn) { StoresState.requestInstall(ctx, item) }
-            store == Store.XBOX && item != null && !item.xboxPc && item.xboxCloud -> {
-                if (lead) XboxStreamButton(item.id, item.title, main = true, modifier = leadOn)
-                if (rest) XboxLibraryButton(item.id, item)
-            }
             item?.installable == true && StoresState.isUnfinished(item) -> {
                 if (lead) InstallButton(stringResource(R.string.stores_resume_install), leadOn) { StoresState.requestInstall(ctx, item) }
                 if (rest) ConfirmButton(stringResource(R.string.stores_dl_clear), stringResource(R.string.stores_dl_cancel_confirm), compact = true) { StoresState.clearUnfinished(ctx, item) }
@@ -643,15 +600,7 @@ internal fun GameActions(
                     if (downloadBytes > 0) stringResource(R.string.stores_install_size, formatBytes(downloadBytes)) else stringResource(R.string.stores_install),
                     leadOn,
                 ) { StoresState.requestInstall(ctx, item) }
-                if (rest && store == Store.XBOX && item.xboxCloud) {
-                    XboxStreamButton(item.id, item.title)
-                    XboxLibraryButton(item.id, item)
-                }
                 if (rest && !item.accessible) SecondaryButton(buyLabel(item)) { openStoreUrl(ctx, item) }
-            }
-            item != null && (item.store == Store.ITCH || item.store == Store.GAMEJOLT) && item.isFree -> {
-                if (lead) InstallButton(stringResource(R.string.stores_install), leadOn) { StoresState.requestInstall(ctx, item) }
-                if (rest) SecondaryButton(stringResource(R.string.stores_view_on, item.store.shortLabel)) { openStoreUrl(ctx, item) }
             }
             item != null && item.isFree -> if (lead) {
                 val adding = StoresState.claiming[item.key] == true
@@ -664,58 +613,14 @@ internal fun GameActions(
         if (rest) {
             val entryKey = game?.let(::hideKey) ?: storeKey
             if (!s.shortcutPicker && entryKey != null && (game == null || cloud)) HideButton(entryKey, game)
-            if (cloud && (download != null || failed != null)) {
-                XboxStreamButton(game.storeId.orEmpty(), game.name)
-                XboxLibraryButton(game.storeId.orEmpty(), item)
-            }
             BusyChip(s)
         }
     }
 }
 
 @Composable
-internal fun rememberXboxCloudRows(s: FrontEndState): List<Library.SteamGame> {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { XboxCloudGames.load(ctx) }
-    if (s.shortcutPicker) return emptyList()
-    val added = XboxCloudGames.entries.toList()
-    return remember(added, s.steamGames) {
-        val installedXbox = s.steamGames.filter { it.source == Store.XBOX.id }.mapNotNull { it.storeId }.toSet()
-        XboxCloudGames.rows(ctx, installedXbox)
-    }
-}
-
-@Composable
-private fun XboxStreamButton(id: String, title: String, main: Boolean = false, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { XboxCloudGames.prefetch(ctx) }
-    val label = stringResource(R.string.game_stream)
-    if (main) PrimaryButton(label, main = true, icon = Icons.Filled.PlayArrow, modifier = modifier) { XboxCloudGames.stream(ctx, id, title) }
-    else SecondaryButton(label, modifier = modifier) { XboxCloudGames.stream(ctx, id, title) }
-}
-
-@Composable
-private fun XboxInstalledStream(id: String, title: String, item: CatalogItem?) {
-    val ctx = LocalContext.current
-    val streams by produceState(item?.xboxCloud == true, id) {
-        if (!value) value = withContext(Dispatchers.IO) { XboxCloudGames.streams(ctx, id) }
-    }
-    if (streams) XboxStreamButton(id, title)
-}
-
-@Composable
-private fun XboxLibraryButton(id: String, item: CatalogItem?) {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { XboxCloudGames.load(ctx) }
-    val slot = remember { FocusRequester() }
-    val inputMode = androidx.compose.ui.platform.LocalInputModeManager.current
-    val scope = rememberCoroutineScope()
-    fun refocus() { if (inputMode.inputMode == androidx.compose.ui.input.InputMode.Keyboard) scope.launch { focusSoon { slot } } }
-    if (XboxCloudGames.isAdded(id)) {
-        ActionChip(stringResource(R.string.library_in), ok = true)
-        SecondaryButton(stringResource(R.string.library_remove), compact = true, modifier = Modifier.focusRequester(slot)) { XboxCloudGames.remove(ctx, id); refocus() }
-    } else if (item != null) SecondaryButton(stringResource(R.string.library_add), modifier = Modifier.focusRequester(slot)) { XboxCloudGames.add(ctx, item); refocus() }
-}
+@Suppress("UNUSED_PARAMETER")
+internal fun rememberXboxCloudRows(s: FrontEndState): List<Library.SteamGame> = emptyList()
 
 @Composable
 private fun buyLabel(item: CatalogItem): String = when {
@@ -864,7 +769,7 @@ internal fun RemoveButton(title: String, game: Library.SteamGame?, installed: In
         val body = if (size != null && size > 0) stringResource(R.string.stores_uninstall_body_size, formatBytes(size)) else stringResource(R.string.stores_uninstall_body)
         val keep = stringResource(R.string.stores_notification_keep)
         val remove = stringResource(R.string.stores_uninstall)
-        val busy = StoresState.download(key)?.isActive == true || (installed.sidecar.store == Store.XBOX && XboxContent.busy(installed.sidecar.id))
+        val busy = StoresState.download(key)?.isActive == true
         val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
         Box(Modifier.onGloballyPositioned { placed[0] = it }) {
             IconAction(Icons.Outlined.Delete, remove, "game:remove", danger = true, enabled = !busy, frosted = true) {
@@ -1003,25 +908,6 @@ private fun LaunchTab(game: Library.SteamGame, s: FrontEndState, a: FrontEndActi
         }
         val folder = game.gameFiles
         if (game.library == Library.ADDED && game.source == Library.ADDED && !s.shortcutPicker && folder != null) ShortcutFields(game, folder)
-        if (game.library == Library.ADDED && Store.byId(game.source) == Store.EA && folder != null) StoreLaunchOptions(folder, a)
-    }
-}
-
-@Composable
-private fun StoreLaunchOptions(folder: File, a: FrontEndActions) {
-    val app = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    var saved by remember(folder.path) { mutableStateOf(SessionPrefs.addedGameLaunch(app, folder.path)) }
-    var editing by remember(folder.path) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().tabPanel()) {
-        MenuItem(stringResource(R.string.edit_launch_options), checked = false, detail = saved.ifEmpty { "—" }) { editing = true }
-    }
-    if (editing) TextEntryDialog(stringResource(R.string.edit_launch_options), saved, onDismiss = { editing = false }) { value ->
-        scope.launch {
-            withContext(Dispatchers.IO) { AddedGameEdits.setLaunchOptions(app, folder.path, value) }
-            saved = value
-            a.onAddedGamesChanged(listOf(folder.path))
-        }
     }
 }
 
@@ -1065,11 +951,6 @@ private fun SavesTab(g: Library.SteamGame, prefix: File, a: FrontEndActions) {
     }
     Column(Modifier.fillMaxWidth().tabPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp).readable().padding(4.dp))
-        if (CloudSaves.supports(Store.byId(g.source))) {
-            SectionLabel(stringResource(R.string.store_cloud_saves))
-            CloudRows(g) { synced++ }
-            SectionLabel(stringResource(R.string.games_saves))
-        }
         MenuItem(stringResource(R.string.games_import_saves), checked = false) { a.onSaveImport(g) }
         MenuItem(stringResource(R.string.games_export_gamehub), checked = false) { a.onSaveExport(g, GameSaves.Layout.GAMEHUB) }
         MenuItem(stringResource(R.string.games_export_winlator), checked = false) { a.onSaveExport(g, GameSaves.Layout.WINLATOR) }
@@ -1082,13 +963,13 @@ private fun SavesTab(g: Library.SteamGame, prefix: File, a: FrontEndActions) {
 }
 
 @Composable
-private fun AddonsTab(g: Library.SteamGame, targets: List<WowAddons.Target>, sessionRunning: Boolean, a: FrontEndActions) {
+internal fun AddonsTab(g: Library.SteamGame, targets: List<WowAddons.Target>, sessionRunning: Boolean, a: FrontEndActions) {
     var browsing by remember(g.gameId) { mutableStateOf<WowAddons.Target?>(null) }
     val curseForge = CurseForgeApp.find(UserAppsState.items)
     val link = rememberCurseLink(curseForge, sessionRunning)
-    browsing?.let { AddonBrowserDialog(targets, it, curseForge, link) { browsing = null } }
+    // Azeroth Pocket : pas de client CurseForge (il lui faut Steam et FEX) ; WoWInterface seulement.
+    browsing?.let { AddonBrowserDialog(targets, it, null, null) { browsing = null } }
     Column(Modifier.fillMaxWidth().tabPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        CurseForgeEntry(a)
         targets.forEach { target ->
             val names by produceState(emptyList<WowAddons.Installed>(), target.addOns, WowAddons.imports) {
                 value = withContext(Dispatchers.IO) { WowAddons.details(target) }
@@ -1249,55 +1130,6 @@ private suspend fun updateAddon(
 }
 
 @Composable
-private fun CloudRows(g: Library.SteamGame, onSynced: () -> Unit = {}) {
-    val store = Store.byId(g.source)?.takeIf { it != Store.AMAZON } ?: return
-    val id = g.storeId ?: return
-    val context = LocalContext.current.applicationContext
-    var busy by remember(g.gameId) { mutableStateOf<String?>(null) }
-    var tick by remember(g.gameId) { mutableStateOf(0) }
-    var refreshing by remember(g.gameId) { mutableStateOf(false) }
-    val status by produceState<CloudSaves.Status?>(null, g.gameId, tick) {
-        value = withContext(Dispatchers.IO) { runCatching { CloudSaves.status(context, store, id) }.getOrNull() }
-        refreshing = false
-    }
-    val folder = g.gameFiles
-    var enabled by remember(g.gameId) { mutableStateOf(folder?.let { StoreGameSidecar.read(it)?.cloud } ?: true) }
-    val st = status
-    val supported = st?.supported ?: true
-    val conflict = st != null && st.conflicts.isNotEmpty()
-    fun sync(up: Boolean, force: Boolean = false) {
-        if (busy != null) return
-        busy = if (up) "up" else "down"
-        Thread({
-            val r = if (up) CloudSaves.upload(context, store, id, force) else CloudSaves.download(context, store, id, force)
-            StoresState.post { refreshing = true; busy = null; tick++; onSynced(); android.widget.Toast.makeText(context, cloudMessage(context, r), android.widget.Toast.LENGTH_SHORT).show() }
-        }, "cloud-manual").start()
-    }
-    MenuItem(stringResource(R.string.store_cloud_saves), checked = enabled && supported, enabled = supported,
-        detail = if (!supported) stringResource(R.string.cloud_none) else null) {
-        val f = folder ?: return@MenuItem
-        val next = !enabled
-        Thread({
-            val written = runCatching { StoreGameSidecar.updateCloud(f, next) }.getOrNull()
-            StoresState.post { enabled = written?.cloud ?: enabled }
-        }, "cloud-switch").start()
-    }
-    val ready = st != null && supported && enabled && busy == null && !refreshing && st.folder != null && st.signedIn
-    val pending = stringResource(R.string.cloud_pending)
-    val summary = when {
-        st == null || busy != null -> pending
-        !supported -> stringResource(R.string.cloud_none)
-        !st.signedIn || st.reason == "not-signed-in" -> stringResource(R.string.cloud_signed_out)
-        st.folder == null -> stringResource(R.string.cloud_not_synced)
-        conflict -> stringResource(R.string.cloud_conflict_files, st.conflicts.size)
-        st.lastSync > 0 -> stringResource(R.string.cloud_last_sync, android.text.format.DateUtils.getRelativeTimeSpanString(st.lastSync).toString())
-        else -> stringResource(R.string.cloud_never)
-    }
-    MenuItem(stringResource(if (conflict) R.string.cloud_keep_local else R.string.cloud_upload), checked = false, enabled = ready, detail = summary) { sync(up = true, force = conflict) }
-    MenuItem(stringResource(if (conflict) R.string.cloud_keep_cloud else R.string.cloud_download), checked = false, enabled = ready, detail = if (st == null || busy != null) pending else null) { sync(up = false, force = conflict) }
-}
-
-@Composable
 private fun InstallTab(game: Library.SteamGame?, installed: InstalledStoreGame?, item: CatalogItem?, store: Store?) {
     val ctx = LocalContext.current
     val folder = installed?.folder ?: game?.gameFiles
@@ -1319,10 +1151,6 @@ private fun InstallTab(game: Library.SteamGame?, installed: InstalledStoreGame?,
             add(stringResource(R.string.game_install_date) to java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)))
         }
         if (game != null) add(stringResource(R.string.game_install_played) to (playedSpan(game.lastPlayed)?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.games_never_played)))
-        if (store == Store.XBOX) {
-            val access = sidecar?.extra?.get("access") ?: if (item?.subscription == true) "gamepass" else if (item?.owned == true) "owned" else null
-            if (access != null) add(stringResource(R.string.game_install_access) to stringResource(if (access == "gamepass") R.string.stores_game_pass else R.string.game_install_access_owned))
-        }
     }.filter { it.second.isNotBlank() }
     Column(Modifier.fillMaxWidth().tabPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for ((label, value) in rows) FactRow(label, value)

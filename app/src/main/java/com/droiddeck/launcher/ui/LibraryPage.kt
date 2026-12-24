@@ -123,13 +123,7 @@ import com.droiddeck.launcher.stores.download.DownloadEntry
 import com.droiddeck.launcher.stores.download.DownloadStage
 import com.droiddeck.launcher.stores.download.DownloadState
 import com.droiddeck.launcher.stores.formatBytes
-import com.droiddeck.launcher.stores.gamejolt.GameJoltCollections
-import com.droiddeck.launcher.stores.gamejolt.GameJoltUpdates
-import com.droiddeck.launcher.stores.itch.ItchCollections
-import com.droiddeck.launcher.stores.itch.ItchUpdates
-import com.droiddeck.launcher.stores.gog.GogMaintenance
 import com.droiddeck.launcher.stores.retainOrder
-import com.droiddeck.launcher.stores.xbox.XboxLibraryFilter
 import com.droiddeck.launcher.stores.entryTime
 import com.droiddeck.launcher.stores.sortGames
 import kotlinx.coroutines.launch
@@ -166,14 +160,6 @@ internal fun libraryEntries(
         out += LibraryEntry(GameRef.key(item), store.librarySource, item.title, null, item, installed = item.key in installedStore)
     }
     return out.distinctBy { it.key }
-}
-
-internal fun collectionEntries(all: List<LibraryEntry>, items: List<CatalogItem>, store: Store = Store.ITCH): List<LibraryEntry> {
-    val keys = items.map { it.key }.toSet()
-    val own = all.filter { it.source == store.id }
-    val have = own.mapNotNull { it.storeKey }.toSet()
-    return own.filter { it.storeKey in keys } +
-        items.filter { it.key !in have }.map { LibraryEntry(GameRef.key(it), store.id, it.title, null, it, false) }
 }
 
 internal fun installedFirst(entries: List<LibraryEntry>): List<LibraryEntry> = entries.partition { it.installed }.let { (on, off) -> on + off }
@@ -355,23 +341,16 @@ internal fun LibraryPage(s: FrontEndState, a: FrontEndActions, selected: String,
             .let { rows -> if (preview == LibraryPreview.NOTHING_INSTALLED) rows.map { LibraryEntry(it.key, it.source, it.title, it.game, it.item, false) } else rows }
     }
     var addingSoundtrack by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { XboxLibraryFilter.load(ctx) }
     var showUninstalled by remember(LibraryView.ownedRequest) { mutableStateOf(SessionPrefs.libraryShowUninstalled(ctx)) }
     var collectionShows by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val setShowUninstalled = { show: Boolean ->
-        val picked = when (LibraryView.source) {
-            Store.ITCH.id -> ItchCollections.selected
-            Store.GAMEJOLT.id -> GameJoltCollections.selected
-            else -> null
-        }
+        val picked: String? = null
         if (picked != null) collectionShows = picked to show
         else {
             showUninstalled = show
             SessionPrefs.setLibraryShowUninstalled(ctx, show)
         }
     }
-    val itchSignedIn = owned.containsKey(Store.ITCH)
-    val gameJoltSignedIn = owned.containsKey(Store.GAMEJOLT)
     remember { StoreTabsState.load(ctx) }
     val storeTabs = StoreTabsState.tabs
     val signInChips = if (!stores || !StoresState.accountsLoaded || preview == LibraryPreview.SAMPLE) emptySet() else storeTabs
@@ -387,26 +366,10 @@ internal fun LibraryPage(s: FrontEndState, a: FrontEndActions, selected: String,
     )
     val source = LibraryView.source.takeIf { it == LIBRARY_ALL || it in sources } ?: LIBRARY_ALL
     val q = LibraryView.query.trim().lowercase()
-    val xboxFilter = if (source == Store.XBOX.id) XboxLibraryFilter.current else XboxLibraryFilter.ALL
-    LaunchedEffect(source, itchSignedIn, gameJoltSignedIn) {
-        if (source == Store.ITCH.id && itchSignedIn) {
-            ItchCollections.load(ctx)
-            ItchUpdates.check(ctx)
-        }
-        if (source == Store.GAMEJOLT.id && gameJoltSignedIn) {
-            GameJoltCollections.load(ctx)
-            GameJoltUpdates.check(ctx)
-        }
-    }
-    val collectionId = when (source) {
-        Store.ITCH.id -> ItchCollections.chosen()?.id
-        Store.GAMEJOLT.id -> GameJoltCollections.chosen()?.id
-        else -> null
-    }
-    val collectionItems = collectionId?.let { if (source == Store.GAMEJOLT.id) GameJoltCollections.gamesOf(it) else ItchCollections.gamesOf(it) }
-    val pool = if (collectionId == null) all else collectionEntries(all, collectionItems.orEmpty(), Store.byId(source) ?: Store.ITCH)
+    val collectionId: String? = null
+    val pool = all
     val matching = pool.filter {
-        inLibrarySource(source, it, favorites, concealed) && (q.isEmpty() || it.title.lowercase().contains(q)) && keepsXbox(xboxFilter, it)
+        inLibrarySource(source, it, favorites, concealed) && (q.isEmpty() || it.title.lowercase().contains(q))
     }
     val listUninstalled = if (collectionId == null) showUninstalled else collectionShows?.takeIf { it.first == collectionId }?.second ?: true
     val trackHits by produceState<List<SoundtrackIndex.Hit>>(emptyList(), soundMode, q, source, s.soundtracks) {
@@ -525,7 +488,7 @@ internal fun LibraryPage(s: FrontEndState, a: FrontEndActions, selected: String,
         kotlinx.coroutines.delay(Motion.ms(240).toLong())
         focusWithinFrames({ ff.last?.startsWith("card:") == true }) { if (ff.firstTileAttached > 0) ff.firstTile else FocusRequester.Default }
     }
-    if (!soundMode && s.shortcutPicker && all.isEmpty() && open == null && !itchSignedIn && !gameJoltSignedIn) {
+    if (!soundMode && s.shortcutPicker && all.isEmpty() && open == null) {
         LibraryEmpty(s, a, modifier)
         return
     }
@@ -583,10 +546,6 @@ internal fun LibraryPage(s: FrontEndState, a: FrontEndActions, selected: String,
         else GameDetail(key, s, a, lead, backLabel, hopRail = "games", onBack = back)
     }
     if (savedDialog) SavedDialog(emptyList(), onOpen = { id -> onSelect("sound:$id") }) { savedDialog = false }
-    if (addingSoundtrack) SyncFolderPicker(stringResource(R.string.soundtracks_add_title), null, onDismiss = { addingSoundtrack = false }) { dir ->
-        addingSoundtrack = false
-        a.onSoundtrackAdded(dir)
-    }
 }
 
 @Composable
@@ -766,7 +725,7 @@ private fun LibraryGrid(
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
     ) {
         val header: @Composable () -> Unit = {
-            LibraryHeader(s, a, if (soundMode) total else visible.size + hiddenUninstalled, searchCleared, source == Store.XBOX.id, showUninstalled, onShowUninstalled, collections = Store.byId(source)?.takeIf { it == Store.ITCH || it == Store.GAMEJOLT }, soundMode = soundMode, onAddSoundtrack = onAddSoundtrack, onCollections = onCollections, source = source)
+            LibraryHeader(s, a, if (soundMode) total else visible.size + hiddenUninstalled, searchCleared, false, showUninstalled, onShowUninstalled, collections = null, soundMode = soundMode, onAddSoundtrack = onAddSoundtrack, onCollections = onCollections, source = source)
         }
         val filters: @Composable () -> Unit = { LibraryFilters(sources, source, onSource, manage) }
         item(key = if (soundMode) "header" else "filters", span = { GridItemSpan(maxLineSpan) }) {
@@ -898,8 +857,6 @@ private fun LibraryHeader(
         if (soundMode) HeaderIconButton(stringResource(R.string.soundtracks_saved), Icons.Filled.BookmarkBorder, "collections", onClick = onCollections)
         if (!soundMode && DeveloperTools.on && DevPreview.shortcuts) LibraryPreviewButton()
         DisplayButton()
-        if (!soundMode && xbox) LibraryFilterButton(null, onShowUninstalled, xbox)
-        if (collections != null) CollectionsButton(collections)
         SortButton(s, a)
         ViewButton(s, a)
         if (!soundMode) GameFileFolderActions(s, a)
@@ -1215,8 +1172,8 @@ internal fun LibraryMarker(e: LibraryEntry, download: DownloadEntry?, showDownlo
     }
 }
 
-private fun libraryUpdateAvailable(e: LibraryEntry): Boolean = e.storeKey?.let { it in ItchUpdates.available || it in GameJoltUpdates.available || it in com.droiddeck.launcher.stores.ea.EaUpdates.available } == true ||
-    e.source == Store.GOG.id && (e.item?.id ?: e.game?.storeId)?.let { GogMaintenance.checks[it]?.state } == GogMaintenance.State.AVAILABLE
+@Suppress("UNUSED_PARAMETER")
+private fun libraryUpdateAvailable(e: LibraryEntry): Boolean = false
 
 @Composable
 private fun LibraryRow(e: LibraryEntry, first: Boolean, navigation: Modifier, choose: (() -> Unit)?, onOpen: (String) -> Unit) {
@@ -1292,102 +1249,6 @@ internal fun Modifier.paneEntry(): Modifier {
         onDispose { ff.primaryAttached-- }
     }
     return focusRequester(ff.primary)
-}
-
-internal fun keepsXbox(filter: String, e: LibraryEntry): Boolean = when {
-    filter == XboxLibraryFilter.ALL || e.source != Store.XBOX.id -> true
-    e.game?.library == Library.XBOX_CLOUD && e.item == null -> filter == XboxLibraryFilter.CLOUD
-    else -> e.item?.let { XboxLibraryFilter.keeps(filter, it) } == true
-}
-
-@Composable
-private fun xboxFilterLabel(filter: String): String = when (filter) {
-    XboxLibraryFilter.OWNED -> stringResource(R.string.game_install_access_owned)
-    XboxLibraryFilter.GAME_PASS -> stringResource(R.string.xbox_filter_game_pass)
-    XboxLibraryFilter.CLOUD -> stringResource(R.string.xbox_filter_cloud)
-    else -> stringResource(R.string.stores_tab_all)
-}
-
-@Composable
-private fun LibraryFilterButton(showUninstalled: Boolean?, onShowUninstalled: (Boolean) -> Unit, xbox: Boolean) {
-    val pal = LocalPalette.current
-    val ctx = LocalContext.current
-    val title = stringResource(R.string.library_filter)
-    val visibility = stringResource(if (showUninstalled == true) R.string.library_filter_all_owned else R.string.library_filter_installed)
-    val description = title + " · " + if (showUninstalled == null) xboxFilterLabel(XboxLibraryFilter.current) else visibility
-    val offset = if (showUninstalled == null) 0 else 2
-    var at by remember { mutableStateOf<Rect?>(null) }
-    Box(Modifier.onGloballyPositioned { at = it.boundsInRoot() }) {
-        HeaderIconButton(description, Icons.Filled.FilterAlt, "library-filter") {
-            val from = at ?: return@HeaderIconButton
-            Steps.ask(StepAsk(
-                anchor = from, side = StepSide.Left, accent = pal.signal, pillCorner = 8.dp, items = offset + if (xbox) XboxLibraryFilter.ALL_FILTERS.size else 0,
-                handle = { Icon(Icons.Filled.FilterAlt, null, tint = pal.signal, modifier = Modifier.size(18.dp)) },
-            ) {
-                StepTitle(title)
-                StepList {
-                    if (showUninstalled != null) listOf(false, true).forEachIndexed { i, show ->
-                        StepChoice(
-                            stringResource(if (show) R.string.library_filter_all_owned else R.string.library_filter_installed),
-                            selected = show == showUninstalled, enabled = open,
-                            modifier = Modifier.fillMaxWidth().stepItem(i).then(if (show == showUninstalled) Modifier.focusRequester(first) else Modifier),
-                        ) {
-                            onShowUninstalled(show)
-                            Steps.fold()
-                        }
-                    }
-                    if (xbox && showUninstalled != null) Text(Store.XBOX.shortLabel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.stepItem(offset).padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
-                    if (xbox) XboxLibraryFilter.ALL_FILTERS.forEachIndexed { i, filter ->
-                        StepChoice(
-                            xboxFilterLabel(filter), selected = filter == XboxLibraryFilter.current, enabled = open,
-                            modifier = Modifier.fillMaxWidth().stepItem(offset + i).then(if (showUninstalled == null && filter == XboxLibraryFilter.current) Modifier.focusRequester(first) else Modifier),
-                        ) {
-                            XboxLibraryFilter.set(ctx, filter)
-                            Steps.fold()
-                        }
-                    }
-                }
-            })
-        }
-    }
-}
-
-@Composable
-private fun CollectionsButton(store: Store) {
-    val pal = LocalPalette.current
-    val ctx = LocalContext.current
-    val title = stringResource(R.string.itch_collections)
-    val all = stringResource(R.string.stores_tab_all)
-    var at by remember { mutableStateOf<Rect?>(null) }
-    val gameJolt = store == Store.GAMEJOLT
-    val chosenTitle = if (gameJolt) GameJoltCollections.chosen()?.title else ItchCollections.chosen()?.title
-    val selectedId = if (gameJolt) GameJoltCollections.selected else ItchCollections.selected
-    Box(Modifier.onGloballyPositioned { at = it.boundsInRoot() }) {
-        HeaderIconButton(title + " · " + (chosenTitle ?: all), CollectionsIcon, "${store.id}-collections") {
-            val from = at ?: return@HeaderIconButton
-            val choices = listOf<Pair<String, String>?>(null) + if (gameJolt) GameJoltCollections.list.map { c ->
-                c.id to (c.title + (GameJoltCollections.gamesOf(c.id)?.let { " (" + it.size + ")" }.orEmpty()))
-            } else ItchCollections.list.map { c -> c.id to (c.title + " (" + c.count + ")") }
-            Steps.ask(StepAsk(
-                anchor = from, side = StepSide.Left, accent = pal.signal, pillCorner = 8.dp, items = choices.size,
-                handle = { Icon(CollectionsIcon, null, tint = pal.signal, modifier = Modifier.size(18.dp)) },
-            ) {
-                StepTitle(title)
-                StepList {
-                    choices.forEachIndexed { i, c ->
-                        val picked = c?.first == selectedId
-                        StepChoice(
-                            c?.second ?: all, selected = picked, enabled = open,
-                            modifier = Modifier.fillMaxWidth().stepItem(i).then(if (picked) Modifier.focusRequester(first) else Modifier),
-                        ) {
-                            if (gameJolt) GameJoltCollections.select(ctx, c?.first) else ItchCollections.select(ctx, c?.first)
-                            Steps.fold()
-                        }
-                    }
-                }
-            })
-        }
-    }
 }
 
 @Composable

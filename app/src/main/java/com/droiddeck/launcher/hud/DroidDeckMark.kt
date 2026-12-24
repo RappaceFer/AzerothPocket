@@ -42,10 +42,24 @@ internal object DroidDeckMark {
         val s = height / VIEW_H
         matrix.setScale(s, s)
         matrix.postTranslate(left, top)
-        body.transform(matrix, scaled)
-        paint.color = bodyColor
+        // Azeroth Pocket : l'anneau d'or et l'étoile bleue de notre titre.
+        val x = left + (63.98f - VIEW_X) * s
+        val y = top + 111.86f * s
+        paint.color = 0xFFF0C050.toInt()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 26f * s
+        canvas.drawCircle(x, y, 96f * s, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = 0xFF6FC0FF.toInt()
+        scaled.rewind()
+        for (i in 0 until 8) {
+            val a = Math.PI / 4 * i - Math.PI / 2
+            val r = (if (i % 2 == 0) 104f else 26f) * s
+            val px = x + (r * Math.cos(a)).toFloat()
+            val py = y + (r * Math.sin(a)).toFloat()
+            if (i == 0) scaled.moveTo(px, py) else scaled.lineTo(px, py)
+        }
+        scaled.close()
         canvas.drawPath(scaled, paint)
-        paint.color = orbColor
-        canvas.drawCircle(left + (63.98f - VIEW_X) * s, top + 111.86f * s, 55.98f * s, paint)
     }
 }

@@ -1,5 +1,7 @@
 package com.droiddeck.launcher.ui
 
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.ui.platform.testTag
 import com.droiddeck.launcher.R
 import androidx.compose.ui.res.stringResource
@@ -257,11 +259,12 @@ internal fun BumperKey(label: String, description: String, onClick: () -> Unit) 
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
-        Text(
-            label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant,
-            modifier = Modifier.clip(cap).background(colors.surfaceVariant).border(1.dp, pal.line2, cap)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+        Box(Modifier.clip(cap).background(colors.surfaceVariant).border(1.dp, pal.line2, cap).padding(horizontal = 6.dp, vertical = 4.dp)) {
+        androidx.compose.material3.Icon(
+            if (label == "LB") androidx.compose.material.icons.Icons.Filled.ChevronLeft else androidx.compose.material.icons.Icons.Filled.ChevronRight,
+            contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(24.dp),
         )
+        }
     }
 }
 
@@ -301,6 +304,15 @@ private class BelowEndProvider(private val gap: Int) : PopupPositionProvider {
 private val StepKeys = setOf(KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)
 
 private fun launcherOf(view: android.view.View) = view.context.findActivity() as? com.droiddeck.launcher.FrontEndActivity
+
+internal fun android.content.Context.findActivity(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
 
 // A popup is a window of its own, so controller input sent to it never reaches the launcher's.
 private fun Modifier.passSteps(host: android.view.View): Modifier = onPreviewKeyEvent { event ->

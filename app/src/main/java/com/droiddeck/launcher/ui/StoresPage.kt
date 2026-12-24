@@ -29,7 +29,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import com.droiddeck.launcher.stores.StoreInstallRoot
 import com.droiddeck.launcher.stores.StoreLanguage
-import com.droiddeck.launcher.stores.epic.EpicClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.boundsInWindow
@@ -132,8 +131,6 @@ import coil.compose.AsyncImage
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.stores.CatalogItem
-import com.droiddeck.launcher.stores.gamejolt.GameJoltBrowseState
-import com.droiddeck.launcher.stores.itch.ItchBrowseState
 import com.droiddeck.launcher.stores.Store
 import com.droiddeck.launcher.stores.StoreTab
 import com.droiddeck.launcher.stores.StoresState
@@ -156,7 +153,7 @@ internal fun StoresPage(s: FrontEndState, a: FrontEndActions, modifier: Modifier
     val padH = if (narrow) 14.dp else 22.dp
     remember { StoreTabsState.load(ctx) }
     val tabs = StoreTabsState.tabs
-    var chip by rememberSaveable { mutableStateOf(tabs.firstOrNull { it.shown }?.store?.id ?: Store.GOG.id) }
+    var chip by rememberSaveable { mutableStateOf(tabs.firstOrNull { it.shown }?.store?.id ?: Store.BATTLENET.id) }
     val shownStores = tabs.filter { it.shown }.map { it.store }
     LaunchedEffect(tabs.map { it.store to it.shown }, chip) {
         val picked = Store.byId(chip) ?: return@LaunchedEffect
@@ -182,13 +179,6 @@ internal fun StoresPage(s: FrontEndState, a: FrontEndActions, modifier: Modifier
         if (chip == Store.BATTLENET.id) {
             while (true) {
                 if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) com.droiddeck.launcher.stores.battlenet.BattleNetClient.refresh(ctx)
-                delay(5_000)
-            }
-        }
-        if (chip == Store.EPIC.id) {
-            EpicClient.ensure(ctx)
-            while (true) {
-                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) EpicClient.refresh(ctx)
                 delay(5_000)
             }
         }
@@ -426,8 +416,7 @@ internal fun SignInFloodLayer(hostAt: Offset) {
         if (to == null) ColorFlood(f.from.translate(-hostAt), f.start, f.color) {
             if (!f.away) {
                 f.away = true
-                com.droiddeck.launcher.stores.StoreLoginActivity.floodColor = f.color.toArgb()
-                StoresState.signIn(ctx, f.store)
+                    StoresState.signIn(ctx, f.store)
             }
         } else {
             val corner = if (to === f.from) with(density) { 12.dp.toPx() } else to.minDimension / 2f
@@ -650,7 +639,6 @@ private fun SignInButton(store: Store, large: Boolean = false, inert: Boolean = 
     val colors = MaterialTheme.colorScheme
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     var askKey by remember { mutableStateOf(false) }
-    if (askKey) ItchKeyDialog { askKey = false }
     Box(Modifier.onGloballyPositioned { placed[0] = it }) {
         PrimaryButton(stringResource(R.string.stores_signin), main = true, large = large, icon = if (large) Icons.AutoMirrored.Filled.Login else null) {
             if (inert) android.widget.Toast.makeText(ctx, R.string.dev_preview_read_only, android.widget.Toast.LENGTH_SHORT).show()
@@ -678,11 +666,9 @@ private fun Storefront(
     fun shown(i: CatalogItem) = s.storesShowMature || !i.mature || i.accessible
     fun shelf(l: List<CatalogItem>?) = l?.filter(::shown)
     LaunchedEffect(store, q) { StoresState.search(ctx, store, q) }
-    val gameJolt = store == Store.GAMEJOLT
-    LaunchedEffect(gameJolt, s.storesShowMature) { if (gameJolt) GameJoltBrowseState.sync(ctx, s.storesShowMature) }
-    val browsing = q.isEmpty() && (store == Store.ITCH || gameJolt)
-    val browseItems = if (!browsing) emptyList() else if (gameJolt) GameJoltBrowseState.items else ItchBrowseState.items
-    val catalog = store == Store.BATTLENET && q.isEmpty()
+    val browsing = false
+    val browseItems = emptyList<CatalogItem>()
+    val catalog = false
     val visible = remember(found, library, shelves, q, s.storesShowMature, browsing, browseItems, catalog) {
         if (catalog) shelf(shelves?.trending) ?: emptyList()
         else if (browsing) {
@@ -693,10 +679,6 @@ private fun Storefront(
             .filter { (it.title.lowercase().contains(q) || it.key in foundKeys) && shown(it) }
     }
     val nothing = stringResource(when {
-        browsing && gameJolt && GameJoltBrowseState.loading -> R.string.stores_shelves_loading
-        browsing && gameJolt && GameJoltBrowseState.failed -> R.string.stores_gamejolt_browse_failed
-        browsing && !gameJolt && ItchBrowseState.loading -> R.string.stores_shelves_loading
-        browsing && !gameJolt && ItchBrowseState.failed -> R.string.stores_itch_browse_failed
         catalog && shelves == null -> R.string.stores_shelves_loading
         else -> R.string.stores_nothing_matches
     })
@@ -711,9 +693,7 @@ private fun Storefront(
     val searching = q.isNotEmpty() || browsing || catalog
     val bareTab = if (searching) visible.isEmpty() else shelves == null || shelves.isEmpty
     val barLine = StoresState.status[store]?.takeIf { bareTab && syncCount(it) != null }
-    val itchBar = store == Store.ITCH && q.isEmpty()
-    val gameJoltBar = gameJolt && q.isEmpty()
-    val headerItems = 2 + (if (barLine != null) 1 else 0) + (if (StoresState.problems[store] != null) 1 else 0) + (if (itchBar || gameJoltBar) 1 else 0) + (if (catalog) 1 else 0)
+    val headerItems = 2 + (if (barLine != null) 1 else 0) + (if (StoresState.problems[store] != null) 1 else 0) + (if (catalog) 1 else 0)
     val card: @Composable (CatalogItem) -> Unit = { item ->
         val first = if (searching) item.key == visible.firstOrNull()?.key else !firstPlaced
         firstPlaced = true
@@ -761,15 +741,11 @@ private fun Storefront(
         }
         barLine?.let { line -> item(key = "sync", span = { GridItemSpan(maxLineSpan) }) { Rise(3) { SyncBar(line) } } }
         StoresState.problems[store]?.let { line -> item(key = "problem", span = { GridItemSpan(maxLineSpan) }) { Rise(3) { Box(Modifier.padding(bottom = 8.dp)) { Note(line) } } } }
-        if (itchBar) item(key = "itch-browse-bar", span = { GridItemSpan(maxLineSpan) }) { ItchBrowseBar() }
-        if (gameJoltBar) item(key = "gamejolt-browse-bar", span = { GridItemSpan(maxLineSpan) }) { GameJoltBrowseBar(s.storesShowMature) }
         if (catalog) item(key = "catalog-label", span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.padding(top = 10.dp)) { SectionLabel(stringResource(R.string.bnet_store)) }
         }
         if (searching) {
             storeGrid(visible, nothing, card)
-            if (browsing && gameJolt) item(key = "gamejolt-more", span = { GridItemSpan(maxLineSpan) }) { GameJoltLoadMore() }
-            else if (browsing) item(key = "itch-more", span = { GridItemSpan(maxLineSpan) }) { ItchLoadMore() }
         } else item(key = "shelves", span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Shelf(stringResource(R.string.stores_shelf_new), shelf(shelves?.whatsNew), card)
@@ -777,7 +753,6 @@ private fun Storefront(
                 Shelf(stringResource(R.string.stores_shelf_free), shelf(shelves?.free), card)
                 Shelf(stringResource(R.string.stores_shelf_trending), shelf(shelves?.trending), card)
                 if (shelves == null) Rise(4) { Box(Modifier.padding(top = 8.dp)) { Note(stringResource(R.string.stores_shelves_loading)) } }
-                else if (shelves.isEmpty && store == Store.AMAZON) Rise(4) { Box(Modifier.padding(top = 8.dp)) { Note(stringResource(R.string.stores_amazon_no_catalog)) } }
             }
         }
     }
@@ -811,13 +786,9 @@ private fun ProfileStrip(store: Store, owned: Int, loaded: Boolean, s: FrontEndS
             }
             Actions {
                 SmallTextButton(stringResource(R.string.stores_refresh)) { StoresState.open(ctx, store, force = true) }
-                if (store == Store.XBOX) SmallTextButton(stringResource(R.string.stores_xbox_cloud_settings), key = "xbox-cloud-settings") {
-                    ctx.startActivity(android.content.Intent(ctx, com.droiddeck.launcher.stores.xbox.XboxCloudSettingsActivity::class.java))
-                }
                 SignOutButton(store, name)
             }
         }
-        if (store == Store.EPIC) EpicLauncherRow(s, a)
         if (store == Store.BATTLENET) BattleNetLauncherRow(s, a)
     }
 }
@@ -871,51 +842,6 @@ private fun BattleNetLauncherRow(s: FrontEndState, a: FrontEndActions) {
                     }
                     GameSettingsMenus(host, entry, settings)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EpicLauncherRow(s: FrontEndState, a: FrontEndActions) {
-    val ctx = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val pal = LocalPalette.current
-    val epic = EpicClient.status
-    val title = stringResource(R.string.epic_client_title)
-    Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("stores-epic-launcher")) {
-        val icon by androidx.compose.runtime.produceState<java.io.File?>(null, epic.version) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EpicClient.icon(ctx, epic.version) }
-        }
-        if (icon != null) AsyncImage(model = icon, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val version = epic.version?.substringBefore('+')
-            Text(
-                if (epic.installed && version != null) stringResource(R.string.epic_client_version, version) else stringResource(R.string.epic_client_missing),
-                fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Actions {
-            if (epic.installed) {
-                SecondaryButton(stringResource(R.string.epic_client_open), enabled = !s.busy, compact = true) { a.onEpicLauncher() }
-                val entry = remember(epic, title) { EpicClient.launcherEntry(ctx, title, epic, null) }
-                val scope = entry?.let { com.droiddeck.launcher.session.NoSteamLaunch.scope(it) }
-                if (entry != null && scope != null) {
-                    val host = rememberMenuHost()
-                    val settings = rememberGameSettings(scope)
-                    Box {
-                        SecondaryButton(stringResource(R.string.game_settings_card), compact = true) {
-                            host.open = if (host.open == GAME_SETTINGS_MENU) null else GAME_SETTINGS_MENU
-                        }
-                        GameSettingsMenus(host, entry, settings)
-                    }
-                }
-                UninstallEpicLauncher(s, a)
-            } else SecondaryButton(stringResource(R.string.epic_client_install), compact = true) {
-                EpicClient.install(ctx)
-                StoresState.openDownloads = true
             }
         }
     }
@@ -1036,16 +962,7 @@ internal fun ModeHeader(
 
 internal fun storePalette(base: Palette, store: Store?): Palette {
     val (accent, deep) = when (store) {
-        Store.GOG -> Color(0xFFC25BC8) to Color(0xFF9A3FA1)
-        Store.EPIC -> Color(0xFFE6E6E6) to Color(0xFFBDBDBD)
-        Store.AMAZON -> Color(0xFFFF9900) to Color(0xFFE07800)
-        Store.XBOX -> Color(0xFF70C850) to Color(0xFF107C10)
-        Store.ITCH -> Color(0xFFFF5C5C) to Color(0xFFD93B3B)
-        Store.GAMEJOLT -> Color(0xFFCCFF00) to Color(0xFFA3CC00)
         Store.BATTLENET -> Color(0xFF148EFF) to Color(0xFF0B6BD3)
-        Store.UBISOFT -> Color(0xFF2E7DFF) to Color(0xFF1A5BD6)
-        Store.EA -> Color(0xFFFF4747) to Color(0xFFE03030)
-        Store.ROCKSTAR -> Color(0xFFFCAF17) to Color(0xFFD98E00)
         Store.STEAM -> Color(0xFF1A9FFF) to Color(0xFF0F6FC0)
         null -> return base
     }
@@ -1203,7 +1120,6 @@ private fun GameCard(
         val chip = when {
             download != null -> "${download.percent}%"
             item.accessible && StoresState.isUnfinished(item) -> stringResource(R.string.stores_resume)
-            item.store == Store.GOG && installed && com.droiddeck.launcher.stores.gog.GogMaintenance.checks[item.id]?.state == com.droiddeck.launcher.stores.gog.GogMaintenance.State.AVAILABLE -> stringResource(R.string.common_update)
             else -> null
         }
         val priced = installed || item.isFree || item.isDiscounted || item.hasPrice
@@ -1249,9 +1165,6 @@ private fun CardMarker(item: CatalogItem, installed: Boolean, download: com.droi
     val pal = LocalPalette.current
     val small = 10.sp
     when {
-        status && item.store == Store.GOG && download != null -> Text("${download.percent}%", fontSize = small, fontWeight = FontWeight.Bold, color = pal.signal, maxLines = 1)
-        status && item.store == Store.GOG && installed && com.droiddeck.launcher.stores.gog.GogMaintenance.checks[item.id]?.state == com.droiddeck.launcher.stores.gog.GogMaintenance.State.AVAILABLE ->
-            Text(stringResource(R.string.common_update), fontSize = small, fontWeight = FontWeight.Bold, color = pal.signal, maxLines = 1)
         installed -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             val ctx = LocalContext.current
             val game = StoresState.installedGame(item.store, item.id)

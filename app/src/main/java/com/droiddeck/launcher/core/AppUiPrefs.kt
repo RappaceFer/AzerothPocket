@@ -16,7 +16,9 @@ object AppUiPrefs {
         ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE to R.string.setup_orientation_reverse,
     )
 
-    fun orientation(context: Context): Int =
+    fun orientation(context: Context): Int = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE // Azeroth Pocket : toujours paysage
+
+    fun orientationDroidDeck(context: Context): Int =
         context.getSharedPreferences("app-ui", Context.MODE_PRIVATE)
             .getInt("orientation", ActivityInfo.SCREEN_ORIENTATION_USER)
             .takeIf { value -> orientationOptions.any { it.first == value } }

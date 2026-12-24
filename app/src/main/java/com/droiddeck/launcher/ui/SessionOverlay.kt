@@ -1,5 +1,7 @@
 package com.droiddeck.launcher.ui
 
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.Animatable
@@ -175,7 +177,6 @@ import com.droiddeck.launcher.gpu.FrameGen
 import com.droiddeck.launcher.gpu.Lossless
 import com.droiddeck.launcher.gpu.ScreenEffectLooks
 import com.droiddeck.launcher.gpu.Cardboard
-import com.droiddeck.launcher.gpu.SteamVr
 import com.droiddeck.launcher.gpu.ScreenEffects
 import com.droiddeck.launcher.session.FullscreenMode
 import com.droiddeck.launcher.session.SessionPrefs
@@ -194,7 +195,6 @@ internal val SessionDrawerPage.title: Int get() = when (this) {
     SessionDrawerPage.DISPLAY -> R.string.drawer_page_display
     SessionDrawerPage.HUD -> R.string.drawer_page_performance
     SessionDrawerPage.FRAMEGEN -> R.string.frame_gen_title
-    SessionDrawerPage.VR -> R.string.drawer_page_vr
     SessionDrawerPage.EFFECTS -> R.string.drawer_page_effects
     SessionDrawerPage.GAMES -> R.string.drawer_page_game
     SessionDrawerPage.ACHIEVEMENTS -> R.string.achievements_title
@@ -208,7 +208,6 @@ internal val SessionDrawerPage.icon get() = when (this) {
     SessionDrawerPage.DISPLAY -> Icons.Outlined.DesktopWindows
     SessionDrawerPage.HUD -> Icons.Outlined.Speed
     SessionDrawerPage.FRAMEGEN -> Icons.Outlined.Layers
-    SessionDrawerPage.VR -> VrHeadsetIcon
     SessionDrawerPage.EFFECTS -> Icons.Outlined.AutoFixHigh
     SessionDrawerPage.GAMES -> Icons.Outlined.Layers
     SessionDrawerPage.ACHIEVEMENTS -> Icons.Outlined.EmojiEvents
@@ -299,10 +298,6 @@ class DrawerActions(
     val screenEffectsCanDelete: Boolean = false,
     val cardboard: Cardboard = Cardboard.OFF,
     val cardboardSensor: Boolean = false,
-    val steamVr: SteamVr.Status? = null,
-    val glassesPresent: Boolean = false,
-    val glassesOutput: Boolean = false,
-    val immersiveSteamVr: Boolean = false,
     val textureAnisotropy: Int? = 0,
     val textureLodBias: String? = TextureFiltering.LOD_BIAS_OFF,
     val secondScreenMode: SecondScreenMode,
@@ -391,8 +386,6 @@ class DrawerActions(
     val onScreenEffectsProfilesRefresh: () -> Unit = {},
     val onCardboard: (Cardboard) -> Unit = {},
     val onCardboardRecenter: () -> Unit = {},
-    val onGlassesRecenter: () -> Unit = {},
-    val onSteamVr: (String) -> Unit = {},
     val onTextureAnisotropy: (Int?) -> Unit = {},
     val onTextureLodBias: (String?) -> Unit = {},
     val onSelectMenuMode: () -> Unit = {},
@@ -476,7 +469,6 @@ internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, cont
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val host = rememberMenuHost()
-    val (glasses, glassesSettings) = rememberGlasses()
     remember { DrawerSectionState.load(drawerContext) }
     var appToChooseDisplay by remember { mutableStateOf<HomeApp.LaunchableApp?>(null) }
     var confirmStop by remember { mutableStateOf(false) }
@@ -700,13 +692,7 @@ internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, cont
                     releaseSignal,
                 ) { managing = false } else {
                 // The agent's chat scrolls itself and keeps its composer at the bottom, so it takes the height left.
-                if (page == SessionDrawerPage.AGENT) AgentPageWithControls(
-                    Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, start = 14.dp, end = 14.dp),
-                    inputModifier = focus.track(page, "agent-input"),
-                    visible = open,
-                    startTyping = false,
-                    showControlsWithoutKeyboard = true,
-                ) else Column(
+                Column(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScroll.getValue(page)),
                 ) {
                     val track: (String) -> Modifier = { key -> focus.track(page, key) }
@@ -724,7 +710,6 @@ internal fun SessionDrawer(open: Boolean, requestedPage: SessionDrawerPage, cont
                         SessionDrawerPage.DISPLAY -> DrawerDisplayPage(host, a, track)
                         SessionDrawerPage.EFFECTS -> ScreenEffectsGroup(host, a, track)
                         SessionDrawerPage.GAMES -> DrawerGamePage(host, a, track)
-                        SessionDrawerPage.VR -> DrawerVrPage(host, a, glasses, glassesSettings, track)
                         SessionDrawerPage.SESSION -> DrawerSessionPage(host, a, track) { app ->
                             host.open = null
                             if (a.secondScreenDisplays.isEmpty()) a.onLaunchAndroidApp(app, null) else appToChooseDisplay = app
@@ -1136,19 +1121,6 @@ private fun DrawerGamePage(host: MenuHost, a: DrawerActions, track: (String) -> 
 }
 
 @Composable
-private fun DrawerVrPage(host: MenuHost, a: DrawerActions, glasses: com.droiddeck.launcher.glasses.GlassesState,
-    glassesSettings: com.droiddeck.launcher.glasses.GlassesSettings, track: (String) -> Modifier) {
-    val running = a.steamVr == SteamVr.Status.RUNNING
-    if (a.glassesPresent) {
-        GlassesGroups(host, glasses, glassesSettings, track, onRecenter = a.onGlassesRecenter,
-            outputActive = a.glassesOutput, steamVrRunning = running)
-        VrControllerGroups(host, track)
-    }
-    SteamVrGroup(a, track)
-    if (!a.glassesOutput) CardboardGroup(host, a, track)
-}
-
-@Composable
 private fun DrawerSessionPage(host: MenuHost, a: DrawerActions, track: (String) -> Modifier, onLaunch: (HomeApp.LaunchableApp) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1305,10 +1277,12 @@ private fun DrawerBumper(label: String, description: String, modifier: Modifier 
             .controllerConfirm(onClick = onClick)
             .semantics { contentDescription = description },
     ) {
-        Text(
-            label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (hot) colors.onBackground else colors.onSurfaceVariant,
-            modifier = Modifier.clip(cap).background(colors.surfaceVariant).border(1.dp, pal.line2, cap).padding(horizontal = 6.dp, vertical = 3.dp),
+        Box(Modifier.clip(cap).background(colors.surfaceVariant).border(1.dp, pal.line2, cap).padding(horizontal = 6.dp, vertical = 4.dp)) {
+        androidx.compose.material3.Icon(
+            if (label == "LB") androidx.compose.material.icons.Icons.Filled.ChevronLeft else androidx.compose.material.icons.Icons.Filled.ChevronRight,
+            contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(24.dp),
         )
+        }
     }
 }
 
@@ -1663,47 +1637,6 @@ private fun CardboardGroup(host: MenuHost, a: DrawerActions, track: (String) -> 
         }
         if (c.headTracking && a.cardboardSensor)
             ActionRow(stringResource(R.string.cardboard_recenter), null, stringResource(R.string.cardboard_recenter_button), a.onCardboardRecenter)
-    }
-}
-
-@Composable
-private fun SteamVrGroup(a: DrawerActions, track: (String) -> Modifier) {
-    SettingsGroup(stringResource(R.string.steamvr_title), key = "vr-steamvr",
-        tag = if (a.steamVr == SteamVr.Status.RUNNING) stringResource(R.string.drawer_tag_running) else null) {
-        val vrLabel = stringResource(R.string.cardboard_steamvr)
-        val enterLabel = stringResource(if (a.immersiveSteamVr) R.string.steamvr_enter else R.string.cardboard_steamvr_start)
-        @Composable fun button(label: String, text: String, action: String) {
-            SettingsRow(label, null) {
-                SecondaryButton(text, modifier = track("steamvr"), onClick = { a.onSteamVr(action) })
-            }
-        }
-        when (a.steamVr) {
-            SteamVr.Status.NOT_INSTALLED -> button(vrLabel, stringResource(R.string.cardboard_steamvr_install), "install")
-            SteamVr.Status.INSTALLING -> SettingsRow(vrLabel, stringResource(R.string.cardboard_steamvr_installing)) {}
-            SteamVr.Status.READY -> button(vrLabel, enterLabel, "start")
-            SteamVr.Status.RUNNING -> {
-                if (a.immersiveSteamVr) button(vrLabel, enterLabel, "start")
-                SettingsRow(vrLabel, null) {
-                    SecondaryButton(stringResource(R.string.cardboard_steamvr_stop),
-                        modifier = track(if (a.immersiveSteamVr) "steamvr-stop" else "steamvr"), onClick = { a.onSteamVr("stop") })
-                }
-            }
-            SteamVr.Status.UNAVAILABLE -> SettingsRow(vrLabel, stringResource(R.string.cardboard_steamvr_unavailable)) {}
-            null -> SettingsRow(vrLabel, stringResource(R.string.steamvr_checking)) {}
-        }
-    }
-}
-
-@Composable
-private fun SteamVrRow(a: DrawerActions) {
-    val vrLabel = stringResource(R.string.cardboard_steamvr)
-    when (a.steamVr) {
-        SteamVr.Status.NOT_INSTALLED -> ActionRow(vrLabel, null, stringResource(R.string.cardboard_steamvr_install), { a.onSteamVr("install") })
-        SteamVr.Status.INSTALLING -> SettingsRow(vrLabel, stringResource(R.string.cardboard_steamvr_installing)) {}
-        SteamVr.Status.READY -> ActionRow(vrLabel, null, stringResource(R.string.cardboard_steamvr_start), { a.onSteamVr("start") })
-        SteamVr.Status.RUNNING -> ActionRow(vrLabel, null, stringResource(R.string.cardboard_steamvr_stop), { a.onSteamVr("stop") })
-        SteamVr.Status.UNAVAILABLE -> SettingsRow(vrLabel, stringResource(R.string.cardboard_steamvr_unavailable)) {}
-        null -> {}
     }
 }
 

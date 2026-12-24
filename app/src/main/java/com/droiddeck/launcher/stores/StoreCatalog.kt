@@ -55,8 +55,8 @@ fun installedCards(store: Store, installed: List<InstalledStoreGame>, library: L
         val s = game.sidecar
         byId[s.id] ?: byTitle[s.title.lowercase()]
             ?: CatalogItem(store, s.id, s.title, imageUrl = s.hero ?: s.cover, tallImageUrl = s.cover ?: s.hero,
-                owned = s.store != Store.XBOX || s.extra["access"] == "owned",
-                subscription = s.store == Store.XBOX && s.extra["access"] == "gamepass")
+                owned = true,
+                subscription = false)
     }.distinctBy { it.id }.sortedBy { it.title.lowercase() }
 }
 

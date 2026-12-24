@@ -249,7 +249,7 @@ internal fun SetupPanel(
         }
     }
     val runtimeOk = s.ready && !s.busy && !s.removalPending
-    val checks = listOf(gpuOk, runtimeOk, !limitBlocks, signedIn)
+    val checks = listOf(gpuOk, runtimeOk, !limitBlocks)
     val passing = checks.count { it }
     var showChecks by rememberSaveable { mutableStateOf(s.vkBridge) }
     Rise(0, Modifier.fillMaxSize()) {
@@ -417,7 +417,7 @@ internal fun SetupPanel(
                                 divider = divider,
                             )
                         }
-                        val all = listOf(gpuCheck, runtimeCheck, limitCheck, accountCheck)
+                        val all = listOf(gpuCheck, runtimeCheck, limitCheck)
                         ReadinessCard(
                             passing, checks.size,
                             listOfNotNull(
@@ -425,7 +425,6 @@ internal fun SetupPanel(
                                 s.installed?.let { stringResource(R.string.setup_ready_runtime, it) },
                                 stringResource(R.string.setup_ready_limit_off)
                                     .takeIf { !limitBlocks && s.phantomProcessStatus != PhantomProcessStatus.UNCOUNTED },
-                                s.offlineAccount?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.setup_ready_signed_in, it) },
                             ).joinToString(" · "),
                             open = showChecks, onDetails = { showChecks = !showChecks },
                         ) {
@@ -442,7 +441,12 @@ internal fun SetupPanel(
                             }
                         }
                         SettingsGroup(stringResource(R.string.setup_runtime)) { runtimeCheck(false) }
-                        SteamIntegrationGroup(s.integration, s.integrationFocus, a.onIntegration, a.onIntegrationAppInfo, a.onIntegrationLocation, collapsible = true)
+                        SettingsGroup("Avancé") {
+                            ActionRow("Composants", "Proton, pilotes graphiques, DXVK : versions installées.", "Ouvrir", { RailRequest.key = "components" })
+                            ActionRow("Stockage", "Place prise par WoW, Battle.net et l'environnement Linux.", "Ouvrir", { RailRequest.key = "storage" })
+                            ActionRow("Téléchargements", "Installation et mises à jour en cours.", "Ouvrir", { RailRequest.key = "downloads" })
+                            ActionRow("Bibliothèque", "Les jeux installés (WoW et jeux ajoutés).", "Ouvrir", { RailRequest.key = "games" })
+                        }
                     }
                     PERFORMANCE_TAB -> {
                         a.performancePanel { MemoryGroup(s, a, host, onPairWirelessDebugging) }
@@ -528,11 +532,6 @@ internal fun SetupPanel(
                         }
                         val device: @Composable () -> Unit = {
                             SettingsGroup(stringResource(R.string.setup_group_home_navigation)) {
-                                ToggleRow(
-                                    host, "home-screen", stringResource(R.string.setup_home),
-                                    if (s.homeScreenEnabled) stringResource(R.string.setup_home_on) else stringResource(R.string.setup_home_off),
-                                    s.homeScreenEnabled, sideBySide = true,
-                                ) { a.onHomeScreen(it) }
                                 if (s.homeScreenEnabled) {
                                     ActionRow(stringResource(R.string.setup_default_home), s.defaultHomeLabel ?: stringResource(R.string.setup_choose_home), stringResource(R.string.setup_choose), a.onHomeApp)
                                     ToggleRow(
@@ -721,15 +720,6 @@ internal fun SetupPanel(
                                 DeveloperTools.set(ctx, it)
                             }
                             if (DeveloperTools.on) ToggleRow(host, "agent-commands", stringResource(R.string.setup_agent_commands), stringResource(R.string.setup_agent_commands_hint), s.agentCommands, sideBySide = true) { a.onAgentCommands() }
-                            if (DeveloperTools.on && com.droiddeck.launcher.agent.AgentHost.available) {
-                                ToggleRow(host, "agent-pet", stringResource(R.string.rail_agent), stringResource(R.string.dev_harness_overlay_hint), AgentPet.enabled, sideBySide = true) {
-                                    AgentPet.set(ctx, it)
-                                }
-                                if (AgentPet.enabled && !AgentPet.allowed && AgentPet.usesOverlayWindows(com.droiddeck.launcher.session.QuestExperimental.isSupported())) ActionRow(
-                                    stringResource(R.string.setup_agent_pet_float), stringResource(R.string.setup_agent_pet_float_hint),
-                                    stringResource(R.string.setup_agent_pet_allow), onClick = { AgentPet.requestFloating(ctx) }, sideBySide = true,
-                                )
-                            }
                         }
                         if (DeveloperTools.on) SettingsGroup(stringResource(R.string.dev_group_previews)) {
                             ActionRow(
@@ -813,7 +803,6 @@ internal fun SetupPanel(
                                 stringResource(R.string.setup_reset_settings_button), a.onResetSettings, sideBySide = true)
                         }
                     }
-                    GLASSES_TAB -> GlassesSetupPanel()
                 }
             }
         }
@@ -1042,12 +1031,6 @@ internal fun LaunchSettings(s: FrontEndState, a: FrontEndActions, host: MenuHost
         }
         if (controller != null) add { m -> SettingCard(stringResource(R.string.setup_card_controls), stringResource(R.string.setup_card_controls_hint), "card:controls", m, controller.onMapping) }
         if (steamCard != null) add(steamCard)
-        val cardStore = com.droiddeck.launcher.stores.Store.byId(game?.source.orEmpty())?.takeIf { it == com.droiddeck.launcher.stores.Store.EPIC || it == com.droiddeck.launcher.stores.Store.GOG }
-        if (cardStore != null && game?.gameFiles != null) add { m ->
-            Box(m) {
-                StoreLaunchCard(host, game.gameFiles!!, cardStore)
-            }
-        }
         if (wincompKey != null) add { m ->
             SettingCard(
                 stringResource(R.string.wincomp_title),
@@ -1285,62 +1268,6 @@ internal fun GameSettingsMenus(host: MenuHost, game: com.droiddeck.launcher.fron
 internal const val GAME_SETTINGS_MENU = "game-settings"
 
 @Composable
-private fun StoreLaunchCard(host: MenuHost, folder: java.io.File, store: com.droiddeck.launcher.stores.Store) {
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    var sidecar by remember(folder) { mutableStateOf(com.droiddeck.launcher.stores.StoreGameSidecar.read(folder)) }
-    val options = sidecar?.epic ?: com.droiddeck.launcher.stores.EpicOptions()
-    val epic = store == com.droiddeck.launcher.stores.Store.EPIC
-    val key = "store-" + store.id
-    val value = if (!epic) stringResource(when {
-        !com.droiddeck.launcher.stores.gog.GogComet.enabled(appContext) || sidecar?.achievements == false -> R.string.gog_achievements_off
-        com.droiddeck.launcher.stores.gog.GogComet.status == "sign-in-needed" -> R.string.gog_achievements_signin
-        com.droiddeck.launcher.stores.gog.GogComet.status in listOf("service-unavailable", "credentials-unavailable", "not-installed") -> R.string.gog_achievements_unavailable
-        com.droiddeck.launcher.stores.gog.GogComet.status == "uploaded" -> R.string.gog_achievements_uploaded
-        com.droiddeck.launcher.stores.gog.GogComet.status == "pending-upload" || com.droiddeck.launcher.stores.gog.GogComet.status == "unlocked-locally" -> R.string.gog_achievements_pending
-        else -> R.string.gog_achievements_on
-    }) else buildList {
-        if (epic && options.offline) add(stringResource(R.string.epic_card_offline))
-        else if (epic && options.eos) add(stringResource(R.string.epic_card_eos))
-    }.ifEmpty { listOf(stringResource(R.string.epic_card_none)) }.joinToString(" · ")
-    fun set(change: (com.droiddeck.launcher.stores.EpicOptions) -> com.droiddeck.launcher.stores.EpicOptions) {
-        Thread({
-            val written = runCatching { com.droiddeck.launcher.stores.StoreGameSidecar.updateEpic(folder, change) }
-                .onFailure { android.util.Log.w("EpicLaunchCard", "could not write ${folder.name}: ${it.message}") }.getOrNull()
-            if (written != null) android.util.Log.i("EpicLaunchCard", "epic options ${written.id} eos=${written.epic.eos} offline=${written.epic.offline}")
-            else android.util.Log.w("EpicLaunchCard", "epic options not saved for ${folder.name}")
-            com.droiddeck.launcher.stores.StoresState.post { sidecar = written ?: com.droiddeck.launcher.stores.StoreGameSidecar.read(folder) }
-        }, "epic-options").start()
-    }
-    SettingCard(store.shortLabel, value, "card:$key", Modifier.fillMaxSize()) {
-        host.open = if (host.open == key) null else key
-    }
-    AnchoredMenu(host.open == key, onDismiss = { if (host.open == key) host.open = null }, title = store.shortLabel) { first ->
-        if (!epic) {
-            MenuItem(stringResource(R.string.gog_achievements), checked = sidecar?.achievements != false, focusRequester = first,
-                detail = if (!com.droiddeck.launcher.stores.gog.GogComet.enabled(appContext)) stringResource(R.string.gog_achievements_enable_store) else null) {
-                val on = sidecar?.achievements == false
-                Thread({
-                    val written = runCatching { com.droiddeck.launcher.stores.StoreGameSidecar.updateAchievements(folder, on) }.getOrNull()
-                    com.droiddeck.launcher.stores.StoresState.post { sidecar = written ?: sidecar }
-                }, "gog-game-achievements").start()
-            }
-        }
-        if (epic) {
-            MenuItem(stringResource(R.string.epic_eos), checked = options.eos, focusRequester = first) { set { it.copy(eos = !it.eos) } }
-            MenuItem(stringResource(R.string.epic_offline), checked = options.offline) { set { it.copy(offline = !it.offline) } }
-        }
-        if (epic) {
-        MenuItem(stringResource(R.string.epic_resolve), checked = false) {
-            host.open = null
-            runCatching {
-                appContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.droiddeck.launcher.stores.epic.EpicLogin.ACCOUNT_SIGN_IN_URL)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }
-        }
-    }
-}
-
-@Composable
 private fun SettingCard(label: String, value: String, id: String, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
@@ -1502,7 +1429,6 @@ internal fun OnboardingCard(limitBlocks: Boolean = false, onSetUpLimit: () -> Un
                         stringResource(when (row.step) {
                             com.droiddeck.launcher.session.Onboarding.Step.RUNTIME -> R.string.onboarding_step_runtime
                             com.droiddeck.launcher.session.Onboarding.Step.PROTON -> R.string.onboarding_step_proton
-                            com.droiddeck.launcher.session.Onboarding.Step.STEAM -> R.string.onboarding_step_steam
                         }),
                         fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground,
                     )

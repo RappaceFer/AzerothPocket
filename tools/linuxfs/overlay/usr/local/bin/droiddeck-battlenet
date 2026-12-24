@@ -524,7 +524,35 @@ def dpi(root):
     return os.path.isfile(reg) and reg_dword(reg, DESKTOP_KEY, "LogPixels", desktop_dpi())
 
 
+# Azeroth Pocket : notre fond d'écran, écrit par l'appli à la taille exacte de l'écran (wowtouch/FondBnet.java).
+def azeroth_wallpaper(root):
+    width, height = desktop_size()
+    name = "azeroth-fond-%dx%d-2.bmp" % (width, height)
+    art = os.path.join("/usr/local/share/droiddeck", name)
+    reg = os.path.join(prefix(root), "pfx", "user.reg")
+    if not os.path.isfile(reg) or not os.path.isfile(art):
+        return False
+    folder = os.path.join(drive_c(root), *WALLPAPER_DIR)
+    path = os.path.join(folder, name)
+    if not os.path.isfile(path) or os.path.getsize(path) != os.path.getsize(art):
+        os.makedirs(folder, exist_ok=True)
+        with open(art, "rb") as source, open(path + ".tmp", "wb") as out:
+            out.write(source.read())
+        os.replace(path + ".tmp", path)
+        say("copied Azeroth Pocket's wallpaper for Battle.net's %dx%d desktop" % (width, height))
+    reg_value(reg, DESKTOP_KEY, "Wallpaper", "C:\\" + "\\".join(WALLPAPER_DIR + (name,)))
+    reg_value(reg, DESKTOP_KEY, "TileWallpaper", "0")
+    reg_value(reg, DESKTOP_KEY, "WallpaperStyle", "0")
+    reg_value(reg, COLORS_KEY, "Background", "%d %d %d" % WALLPAPER_EDGE)
+    return True
+
+
 def wallpaper(root):
+    try:
+        if azeroth_wallpaper(root):
+            return True
+    except (OSError, ValueError) as error:
+        say("Azeroth Pocket's wallpaper not set: %s" % error)
     width, height = desktop_size()
     shrink = min(1.0, WALLPAPER_MAX[0] / width, WALLPAPER_MAX[1] / height)
     width, height = max(1, round(width * shrink)), max(1, round(height * shrink))

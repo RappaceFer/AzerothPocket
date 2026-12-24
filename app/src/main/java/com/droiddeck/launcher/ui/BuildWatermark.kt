@@ -21,12 +21,11 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import java.util.WeakHashMap
 import com.droiddeck.launcher.BuildConfig
-import com.droiddeck.launcher.QuestXrActivity
 
 object BuildWatermark {
     private const val TITLE_LIMIT = 80
     private val activities = WeakHashMap<Activity, Unit>()
-    internal var lineProvider: () -> List<String>? = { lines() }
+    internal var lineProvider: () -> List<String>? = { null }
 
     fun lines(
         pr: Int = BuildConfig.PR_NUMBER,
@@ -58,7 +57,6 @@ object BuildWatermark {
         )
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                if (activity is QuestXrActivity) return
                 synchronized(activities) { activities[activity] = Unit }
                 update(activity)
             }
@@ -78,14 +76,12 @@ object BuildWatermark {
     }
 
     private fun update(activity: Activity) {
-        if (activity is QuestXrActivity) return
         val decor = activity.window.decorView as? ViewGroup ?: return
         decor.findViewWithTag<View>(TAG)?.let(decor::removeView)
         val prefs = com.droiddeck.launcher.session.SessionPrefs
         val debugLogs = if (prefs.logsEnabled(activity) && prefs.gameDebugLogsEnabled(activity)) DEBUG_LOGS_LINE else null
         val build = if (prefs.buildWatermarkEnabled(activity)) {
-            listOfNotNull(com.droiddeck.launcher.lab.LabOverlay.active?.let { "LAB | ${truncate(it.label)}" }) +
-                lineProvider().orEmpty()
+            lineProvider().orEmpty()
         } else emptyList()
         val content = (build + listOfNotNull(debugLogs)).ifEmpty { return }
         val margin = (8 * activity.resources.displayMetrics.density).toInt()

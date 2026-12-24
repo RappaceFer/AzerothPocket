@@ -59,7 +59,7 @@ object StoreInstallRoot {
         val size = estimatedBytesNeeded(item)
         val existing = existingFolder(context, item.store, item.id, item.title)
         val freeTarget = availableBytes(existing ?: targetRoot)
-        if (item.store == Store.EPIC || existing != null) return StorageCheck(enough = true, requiredBytes = size, availableBytes = freeTarget)
+        if (existing != null) return StorageCheck(enough = true, requiredBytes = size, availableBytes = freeTarget)
         if (size <= 0L) return StorageCheck(enough = true, requiredBytes = 0L, availableBytes = freeTarget)
         if (insufficientSpace(size, freeTarget)) {
             val msg = context.getString(com.droiddeck.launcher.R.string.stores_storage_insufficient, formatBytes(size), formatBytes(freeTarget))

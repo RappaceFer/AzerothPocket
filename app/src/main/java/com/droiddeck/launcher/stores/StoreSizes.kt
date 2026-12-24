@@ -3,15 +3,6 @@ package com.droiddeck.launcher.stores
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
-import com.droiddeck.launcher.stores.amazon.AmazonApiClient
-import com.droiddeck.launcher.stores.amazon.AmazonCredentialStore
-import com.droiddeck.launcher.stores.amazon.AmazonManifest
-import com.droiddeck.launcher.stores.amazon.AmazonPrefs
-import com.droiddeck.launcher.stores.epic.EpicApiClient
-import com.droiddeck.launcher.stores.epic.EpicCredentialStore
-import com.droiddeck.launcher.stores.epic.EpicDownloadManager
-import com.droiddeck.launcher.stores.epic.EpicInstallTags
-import com.droiddeck.launcher.stores.epic.EpicPrefs
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -27,7 +18,7 @@ object StoreSizes {
 
     fun size(item: CatalogItem): Long = known[item.key] ?: item.sizeBytes
 
-    private val NO_REMOTE_SIZE = setOf(Store.GOG, Store.XBOX, Store.BATTLENET, Store.UBISOFT, Store.ROCKSTAR)
+    private val NO_REMOTE_SIZE = setOf(Store.BATTLENET)
     private val settled = mutableStateMapOf<String, Boolean>()
 
     // A size that can still arrive this session: not known yet, the store can report one, and no lookup came back empty.
@@ -38,7 +29,7 @@ object StoreSizes {
     private fun cache(context: Context, store: Store) = caches.getOrPut(store) { SizeCache.forStore(context.applicationContext.filesDir, store) }
 
     fun request(context: Context, item: CatalogItem) {
-        if (!item.accessible || item.sizeBytes > 0 || item.store == Store.GOG || known.containsKey(item.key)) return
+        if (!item.accessible || item.sizeBytes > 0 || known.containsKey(item.key)) return
         resolve(context, item).whenComplete { bytes, _ ->
             StoresState.post { if (bytes != null && bytes > 0) known[item.key] = bytes else settled[item.key] = true }
         }
@@ -46,7 +37,7 @@ object StoreSizes {
 
     fun resolve(context: Context, item: CatalogItem): CompletableFuture<Long?> {
         val available = known[item.key] ?: item.sizeBytes.takeIf { it > 0 }
-        if (!item.accessible || item.store == Store.GOG || item.sizeBytes > 0) return CompletableFuture.completedFuture(available)
+        if (!item.accessible || item.sizeBytes > 0) return CompletableFuture.completedFuture(available)
         if (available != null) return CompletableFuture.completedFuture(available)
         val app = context.applicationContext
         val version = item.extra["version"].orEmpty()
@@ -58,13 +49,6 @@ object StoreSizes {
                     .getOrNull()
                 bytes?.takeIf { it > 0 }?.also {
                     cache(app, item.store).put(item.id, version, it)
-                    when (item.store) {
-                        Store.EPIC -> EpicPrefs.get(app).edit().putLong("size_${item.id}", it).apply()
-                        Store.AMAZON -> AmazonPrefs.get(app).edit().putLong("size_${item.id}", it).apply()
-                        Store.ITCH, Store.GAMEJOLT -> {}
-                        Store.EA -> com.droiddeck.launcher.stores.ea.EaPrefs.get(app).edit().putLong("size_${item.id}", it).apply()
-                        Store.GOG, Store.XBOX, Store.BATTLENET, Store.UBISOFT, Store.ROCKSTAR, Store.STEAM -> {}
-                    }
                 }
             }, pool).exceptionally { error ->
                 Log.w(TAG, "${item.key}: size resolution failed", error)
@@ -117,31 +101,8 @@ object StoreSizes {
         }
     }
 
-    private fun fetch(context: Context, item: CatalogItem): Long { return when (item.store) {
-        Store.EPIC -> {
-            val token = EpicCredentialStore.getValidAccessToken(context) ?: return 0L
-            val ns = item.extra["namespace"].orEmpty()
-            val catalogItemId = item.extra["catalogItemId"].orEmpty()
-            if (ns.isEmpty() || catalogItemId.isEmpty()) return 0L
-            val json = EpicApiClient.getManifestApiJson(token, ns, catalogItemId, item.id) ?: return 0L
-            val bytes = EpicDownloadManager.downloadManifest(json, EpicDownloadManager.parseCdnUrls(json)) ?: return 0L
-            val manifest = EpicDownloadManager.parseManifest(bytes) ?: return 0L
-            EpicDownloadManager.resolveInstallFiles(
-                manifest,
-                EpicInstallTags.tagsFor(StoreLanguage.localeFor(null, context)),
-            ).sumOf { it.fileSize() }
-        }
-        Store.AMAZON -> {
-            val token = AmazonCredentialStore.getValidAccessToken(context) ?: return 0L
-            val entitlement = item.extra["entitlementId"].orEmpty().ifEmpty { return 0L }
-            val spec = AmazonApiClient.getGameDownload(token, entitlement) ?: return 0L
-            val bytes = AmazonApiClient.getBytes(AmazonApiClient.appendPath(spec.downloadUrl, "manifest.proto"), token) ?: return 0L
-            AmazonManifest.parse(bytes).totalInstallSize
-        }
-        Store.EA -> com.droiddeck.launcher.stores.ea.EaSizes.size(context, item)
-        Store.GOG, Store.XBOX, Store.BATTLENET, Store.UBISOFT, Store.ROCKSTAR -> 0L
-        Store.ITCH -> com.droiddeck.launcher.stores.itch.ItchLibrary.size(context, item)
-        Store.GAMEJOLT -> com.droiddeck.launcher.stores.gamejolt.GameJoltBuilds.size(context, item)
-        Store.STEAM -> com.droiddeck.launcher.stores.steam.SteamStore.plannedBytes(context, item)
-    } }
+    private fun fetch(context: Context, item: CatalogItem): Long = when (item.store) {
+        Store.BATTLENET -> 0L
+        Store.STEAM -> 0L
+    }
 }

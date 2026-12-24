@@ -93,8 +93,6 @@ import com.droiddeck.launcher.storage.KeptPrefix
 import com.droiddeck.launcher.storage.PrefixOwner
 import com.droiddeck.launcher.storage.StoreGameUsage
 import com.droiddeck.launcher.storage.SystemCache
-import com.droiddeck.launcher.agent.AgentHost
-import com.droiddeck.launcher.agent.AgentStorage
 import com.droiddeck.launcher.storage.StorageReport
 import com.droiddeck.launcher.storage.StorageState
 import com.droiddeck.launcher.storage.StorageSummary
@@ -130,7 +128,7 @@ internal fun StoragePanel(s: FrontEndState, a: FrontEndActions) {
     var cleanup by remember { mutableStateOf(false) }
     val report = StorageState.report
     val summary = report?.let { remember(it) { StorageSummary.of(it) } } ?: StorageState.saved
-    LaunchedEffect(Unit) { StorageState.refresh(ctx); AgentStorage.measure(ctx) }
+    LaunchedEffect(Unit) { StorageState.refresh(ctx) }
     LaunchedEffect(s.sessionRunning) { if (!s.sessionRunning) StorageState.refresh(ctx, force = report != null) }
     if (summary == null) {
         Row(
@@ -400,7 +398,7 @@ private fun OverviewContent(report: StorageSummary, sessionRunning: Boolean, wid
                 report.buckets.getValue(Bucket.DESKTOP), m) { onOpen("desktop") }
         },
         { m ->
-            val clearable = report.systemClearable + agentBytes().sumOf { it.second }
+            val clearable = report.systemClearable
             BucketCard(Bucket.SYSTEM, Icons.Outlined.Storage, stringResource(R.string.storage_system),
                 if (clearable >= ONE_MB) stringResource(R.string.storage_system_clearable, gb(clearable)) else stringResource(R.string.storage_system_hint),
                 report.buckets.getValue(Bucket.SYSTEM), m) { onOpen("system") }
@@ -1227,8 +1225,7 @@ private fun StoreGamesView(report: StorageReport, sessionRunning: Boolean, onBac
 }
 
 /** What the Agent tab added to the Linux userland, with sizes once measured. */
-private fun agentBytes(): List<Pair<AgentStorage.Item, Long>> =
-    AgentStorage.Item.entries.mapNotNull { item -> AgentStorage.sizes[item]?.takeIf { it >= ONE_MB }?.let { item to it } }
+
 
 private fun cacheName(kind: SystemCache) = when (kind) {
     SystemCache.TEMP -> R.string.storage_cache_temp
@@ -1245,18 +1242,16 @@ private fun cacheName(kind: SystemCache) = when (kind) {
 private fun SystemView(report: StorageReport, sessionRunning: Boolean, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val busy = sessionRunning || StorageState.busy
-    var confirmAgent by remember { mutableStateOf<AgentStorage.Item?>(null) }
     var confirmCheckout by remember { mutableStateOf<com.droiddeck.launcher.storage.CheckoutUsage?>(null) }
-    val removing = AgentStorage.removing.size
+    val removing = 0
     var wasRemoving by remember { mutableStateOf(false) }
     LaunchedEffect(removing) {
         if (wasRemoving && removing == 0) StorageState.refresh(ctx, force = true)
         wasRemoving = removing > 0
     }
     val caches = report.systemCaches.sortedByDescending { it.bytes }
-    val agent = agentBytes().sortedByDescending { it.second }
     val checkouts = report.checkouts.filter { it.bytes >= ONE_MB }
-    val agentTotal = agent.sumOf { it.second } + checkouts.sumOf { it.bytes }
+    val agentTotal = checkouts.sumOf { it.bytes }
     val rest = (report.buckets.getValue(Bucket.SYSTEM) - report.systemCacheBytes - agentTotal).coerceAtLeast(0)
     SubHeader(stringResource(R.string.storage_system), stringResource(R.string.storage_system_clearable, gb(report.systemCacheBytes + agentTotal)), onBack) {
         if (caches.isNotEmpty()) PrimaryButton(stringResource(R.string.storage_free_button, gb(report.systemCacheBytes)), compact = true, enabled = !busy) {
@@ -1275,21 +1270,14 @@ private fun SystemView(report: StorageReport, sessionRunning: Boolean, onBack: (
             }
         }
     }
-    if (agent.isNotEmpty() || checkouts.isNotEmpty()) {
+    if (checkouts.isNotEmpty()) {
         SectionTitle(stringResource(R.string.rail_agent), gb(agentTotal))
         ListCard {
-            agent.forEachIndexed { i, (item, bytes) ->
-                ItemRow(stringResource(agentStorageTitle(item)), stringResource(agentStorageWarning(item)), bytes, i == agent.lastIndex && checkouts.isEmpty(),
-                    action = {
-                        SecondaryButton(stringResource(R.string.storage_remove), compact = true,
-                            enabled = AgentStorage.removing[item] != true && AgentHost.state != AgentHost.State.WORKING) { confirmAgent = item }
-                    })
-            }
             checkouts.forEachIndexed { i, c ->
                 ItemRow(c.dir.name, stringResource(R.string.agent_storage_source_warning), c.bytes, i == checkouts.lastIndex,
                     action = {
                         SecondaryButton(stringResource(R.string.storage_remove), compact = true,
-                            enabled = !busy && AgentHost.state != AgentHost.State.WORKING) { confirmCheckout = c }
+                            enabled = !busy) { confirmCheckout = c }
                     })
             }
         }
@@ -1298,12 +1286,6 @@ private fun SystemView(report: StorageReport, sessionRunning: Boolean, onBack: (
     ListCard {
         ItemRow(stringResource(R.string.storage_system), stringResource(R.string.storage_system_hint), rest, true,
             action = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)) })
-    }
-    confirmAgent?.let { item ->
-        ConfirmDialog(
-            stringResource(R.string.storage_remove_title, stringResource(agentStorageTitle(item))), stringResource(agentStorageWarning(item)),
-            stringResource(R.string.storage_remove), onConfirm = { AgentStorage.remove(ctx, item) }, onDismiss = { confirmAgent = null },
-        )
     }
     confirmCheckout?.let { c ->
         ConfirmDialog(

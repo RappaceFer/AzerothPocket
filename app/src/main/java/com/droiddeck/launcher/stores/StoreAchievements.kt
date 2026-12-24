@@ -5,8 +5,6 @@ import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.droiddeck.launcher.stores.epic.EpicAchievements
-import com.droiddeck.launcher.stores.gog.GogAchievements
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -95,7 +93,7 @@ abstract class StoreAchievements(val source: String, val label: String) {
             private set
         fun invalidate() { revision++ }
 
-        private val all: List<StoreAchievements> by lazy { listOf(GogAchievements, EpicAchievements, SteamAchievements) }
+        private val all: List<StoreAchievements> by lazy { listOf(SteamAchievements) }
 
         fun forSource(source: String?): StoreAchievements? = all.firstOrNull { it.source == source }
     }

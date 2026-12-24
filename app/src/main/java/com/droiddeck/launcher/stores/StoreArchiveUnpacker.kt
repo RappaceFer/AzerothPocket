@@ -4,7 +4,6 @@ import android.content.Context
 import com.droiddeck.launcher.runtime.GuestCommand
 import com.droiddeck.launcher.runtime.LinuxRuntime
 import com.droiddeck.launcher.stores.download.DownloadQueue
-import com.droiddeck.launcher.stores.itch.ItchArchives
 import org.apache.commons.compress.MemoryLimitException
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -36,7 +35,7 @@ internal class StoreArchiveUnpacker(
         unpack(archive, filename, { done, total -> handle.stageProgress(done, total) }, handle::log)
 
     fun unpack(archive: File, filename: String, progress: (Long, Long) -> Unit, log: (String) -> Unit) {
-        when (val kind = ItchArchives.kind(archive, filename)) {
+        when (val kind = ArchiveKind.kind(archive, filename)) {
             "zip" -> unzip(archive, progress, log)
             "7z" -> try {
                 sevenZip(archive, progress, log)

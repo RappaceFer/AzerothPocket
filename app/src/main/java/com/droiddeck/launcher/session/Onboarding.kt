@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What first run installs by itself, in the order it is needed, and how far each part has got. */
 object Onboarding {
-    enum class Step { RUNTIME, PROTON, STEAM }
+    enum class Step { RUNTIME, PROTON }
 
     data class Progress(val label: String, val percent: Int)
 
@@ -47,7 +47,7 @@ object Onboarding {
     /** Everything first run installs is in place, with the same Proton rule as [recheck]. */
     private fun installedAndReady(context: Context): Boolean {
         val own = ProtonExtras.tools.first { it.id == ProtonExtras.OWN }
-        return LinuxRuntime.isInstalled(context) && !SteamClientPrefetch.pending(context) &&
+        return LinuxRuntime.isInstalled(context) &&
             (ProtonExtras.declined(context) || ProtonExtras.installedAll(context, own).isNotEmpty())
     }
 
@@ -82,7 +82,7 @@ object Onboarding {
         facts.value = Facts(
             runtime = runtime,
             proton = ProtonExtras.declined(context) || ProtonExtras.installedAll(context, own).isNotEmpty(),
-            steam = runtime && !SteamClientPrefetch.pending(context),
+            steam = true,
         )
         settle()
     }
@@ -115,7 +115,7 @@ object Onboarding {
     }
 
     fun rows(active: Map<Step, Progress>, failed: Map<Step, String>, facts: Facts): List<Row> = Step.entries.map { step ->
-        val ready = when (step) { Step.RUNTIME -> facts.runtime; Step.PROTON -> facts.proton; Step.STEAM -> facts.steam }
+        val ready = when (step) { Step.RUNTIME -> facts.runtime; Step.PROTON -> facts.proton }
         val progress = active[step]
         when {
             progress != null -> Row(step, State.ACTIVE, progress.label, progress.percent)
@@ -149,7 +149,7 @@ object Onboarding {
     }
 
     internal fun measure(rows: List<Row>): Int {
-        val weights = mapOf(Step.RUNTIME to 20, Step.PROTON to 30, Step.STEAM to 50)
+        val weights = mapOf(Step.RUNTIME to 40, Step.PROTON to 60)
         val total = weights.values.sum()
         val got = rows.sumOf { row ->
             val w = weights.getValue(row.step)

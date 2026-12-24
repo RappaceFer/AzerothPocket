@@ -49,10 +49,7 @@ import com.droiddeck.launcher.stores.StoreInstallRoot
 import com.droiddeck.launcher.stores.StoreLanguage
 import com.droiddeck.launcher.stores.StoreSizes
 import com.droiddeck.launcher.stores.StoresState
-import com.droiddeck.launcher.stores.steam.SteamClient
-import com.droiddeck.launcher.stores.steam.SteamStore
 import com.droiddeck.launcher.stores.formatBytes
-import com.droiddeck.launcher.stores.gog.GogDownloadManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -72,13 +69,6 @@ internal fun InstallWhereDialog(item: CatalogItem, onDismiss: () -> Unit) {
     var chosen by remember(preferredLanguage) { mutableStateOf(StoreLanguage.pick(languages, preferredLanguage)) }
     var menuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focusWithinFrames({ false }) { focus[defaultIndex] } }
-    LaunchedEffect(item.key) {
-        if (item.store != com.droiddeck.launcher.stores.Store.GOG) return@LaunchedEffect
-        val listed = withContext(Dispatchers.IO) { GogDownloadManager.listLanguages(ctx, item.id) }
-        if (listed.isEmpty()) return@LaunchedEffect
-        languages = listed
-        chosen = StoreLanguage.pick(listed, chosen)
-    }
     AppDialog(shown, close, "installWhere", wide = false, maxWidth = if (targets.size > 2) 600.dp else 440.dp) {
         Rise(0) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -130,61 +120,6 @@ internal fun InstallWhereDialog(item: CatalogItem, onDismiss: () -> Unit) {
                         SessionPrefs.setStoresInstallTarget(ctx, t.root.absolutePath)
                         StoresState.install(ctx, item, t.root, if (askLanguage) chosen else null)
                         close()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SteamInstallWhereDialog(item: CatalogItem, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val shown = rememberShown(onDismiss)
-    val close = { shown.targetState = false }
-    val targets by produceState<List<SteamClient.Target>?>(null, item.key) {
-        value = withContext(Dispatchers.IO) { runCatching { SteamClient.targets(ctx) }.getOrDefault(emptyList()) }
-    }
-    val needed by produceState(StoreSizes.size(item), item.key) {
-        val bytes = withContext(Dispatchers.IO) { runCatching { SteamStore.plannedBytes(ctx, item) }.getOrDefault(0L) }
-        if (bytes > 0L) value = bytes
-    }
-    val list = targets
-    val focus = remember(list?.size) { List(list?.size ?: 0) { FocusRequester() } }
-    LaunchedEffect(focus) { if (focus.isNotEmpty()) focusWithinFrames({ false }) { focus[0] } }
-    AppDialog(shown, close, "steamInstallWhere", wide = false, maxWidth = 440.dp) {
-        Rise(0) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.stores_install_title, item.title), fontSize = 15.sp, color = colors.onBackground,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-                Text(
-                    stringResource(R.string.common_cancel), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant,
-                    modifier = Modifier.clip(Shape12).focusGlide().clickable(role = Role.Button, onClick = close).controllerConfirm(onClick = close).padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
-        }
-        Rise(1) {
-            when {
-                list == null -> androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp))
-                list.isEmpty() -> Note(stringResource(R.string.game_sync_err_steam_library))
-                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    list.forEachIndexed { i, t ->
-                        val isLow = StoreInstallRoot.insufficientSpace(needed, t.freeBytes)
-                        val freeText = when {
-                            t.freeBytes < 0L -> stringResource(R.string.stores_target_free_unknown)
-                            isLow -> stringResource(R.string.stores_storage_low, formatBytes(t.freeBytes), formatBytes(needed))
-                            else -> stringResource(R.string.stores_target_free, formatBytes(t.freeBytes))
-                        }
-                        TargetRow(
-                            label = t.label, free = freeText, removable = t.removable, folder = t.folder, focus = focus[i],
-                            modifier = Modifier.fillMaxWidth(), warning = isLow,
-                        ) {
-                            SteamStore.install(ctx, item, t)
-                            close()
-                        }
                     }
                 }
             }

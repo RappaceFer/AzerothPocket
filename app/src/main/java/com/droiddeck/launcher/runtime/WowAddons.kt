@@ -9,7 +9,7 @@ import com.droiddeck.launcher.frontend.Library
 import com.droiddeck.launcher.stores.Store
 import com.droiddeck.launcher.stores.StoreArchiveUnpacker
 import com.droiddeck.launcher.stores.StoreInstalls
-import com.droiddeck.launcher.stores.itch.ItchArchives
+import com.droiddeck.launcher.stores.ArchiveKind
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.File
 import java.io.IOException
@@ -162,7 +162,7 @@ object WowAddons {
     }
 
     fun import(archive: File, target: Target, origin: Origin? = null, context: Context? = null): List<String> {
-        if (context == null || ItchArchives.kind(archive, archive.name) == "zip") return importZip(archive, target, origin)
+        if (context == null || ArchiveKind.kind(archive, archive.name) == "zip") return importZip(archive, target, origin)
         val work = File(File(context.cacheDir, "wowaddons"), "unpack-${System.nanoTime()}")
         try {
             if (!work.mkdirs()) throw IOException("Cannot create ${work.path}")

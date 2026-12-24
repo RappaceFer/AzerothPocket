@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.droiddeck.launcher.frontend.Library
-import com.droiddeck.launcher.glasses.GlassesMenuMirror
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -106,13 +105,13 @@ internal class IdleFrameGate {
 @Composable
 internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { com.droiddeck.launcher.frontend.SteamFeatured.load(ctx) }
     rememberHiddenSync()
+    LaunchedEffect(Unit) { com.droiddeck.launcher.wowtouch.Mur.charger(ctx) }
     val featuredAll = com.droiddeck.launcher.frontend.SteamFeatured.games
     val signedIn = s.offlineAccount != null
     val account = LibraryHidden.account
     val scanned by produceState<Pair<java.io.File?, List<Pair<Int, java.io.File>>>>(account to emptyList(), signedIn, LibraryHidden.steam, account) {
-        val art = if (!signedIn) emptyList() else withContext(Dispatchers.IO) { runCatching { Library.steamLibraryArt(ctx).shuffled() }.getOrDefault(emptyList()) }
+        val art = emptyList<Pair<Int, java.io.File>>()
         value = account to art
     }
     val ownedAll = if (scanned.first == account) scanned.second else emptyList()
@@ -126,7 +125,9 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
     val narrow = LocalNarrowPane.current
     var words by remember { mutableStateOf<Rect?>(null) }
     val mode = com.droiddeck.launcher.session.SessionService.MODE_STEAM
-    val tabs = modeSheetTabs(steam = true).map { it to sheetTabLabel(it) }
+    // Azeroth Pocket : d'abord les actus WoW, puis seulement les réglages utiles à WoW (pas Steam, Bibliothèque, manette DroidDeck).
+    val tabs = modeSheetTabs(steam = true)
+        .filter { it != SheetTab.STEAM && it != SheetTab.LIBRARY && it != SheetTab.CONTROLS }.map { it to sheetTabLabel(it) }
     val back = stringResource(R.string.hop_from_play)
     val extras = SheetExtras(
         frameGen = { FrameGenGroup(s, a) },
@@ -143,41 +144,22 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
             }
         },
     )
-    val (glasses, glassesSettings) = rememberGlasses()
-    val headset = glasses.present && glasses.canControl
-    val drop = rememberDropSheetState()
-    LaunchedEffect(headset) { if (!headset && (drop.open || drop.shown)) drop.reset() }
     LiftHero(
         key = "steam", tabs = tabs,
-        drop = drop.takeIf { headset },
-        overlay = { lifted ->
-            if (headset) DropSheet(
-                drop, glassesTabs(glasses) + (GlassesTab.CONTROLLERS to stringResource(R.string.vr_controllers_tab)), covered = lifted,
-                button = { enabled ->
-                    PrimaryButton(stringResource(R.string.games_play_steamvr), enabled = !s.busy && glasses.usable, large = true, icon = Icons.Filled.PlayArrow, fill = true,
-                        modifier = Modifier.fillMaxWidth().testTag("play-steamvr")) { if (enabled) { drop.open = false; a.onPlaySteamVr() } }
-                },
-            ) { tab ->
-                if (tab == GlassesTab.CONTROLLERS) VrControllerGroups(rememberMenuHost())
-                else GlassesGroups(rememberMenuHost(), glasses, glassesSettings,
-                    onRecenter = GlassesMenuMirror::recenter, inSession = false, tab = tab)
-            }
-        },
+        drop = null,
         onOpen = a.onSteamSettings, onPrimary = a.onPlay,
         modifier = modifier.clipToBounds(),
         start = if (narrow) 20.dp else 44.dp, bottom = 44.dp,
         onTextBounds = { words = it },
         background = {
             when {
-                games.isEmpty() -> EmptyLibrary(
-                    avoid = words,
-                    wall = if (owned.isEmpty() && featured.isEmpty()) null else { { CapsuleWall(emptyList(), owned = owned, featured = featured) } },
-                ) { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }) { WallFade(bottomWhenTall = true) } }
+                com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty() -> MurActus(com.droiddeck.launcher.frontend.SteamFeatured.actus)
+                games.isEmpty() -> Box(Modifier.fillMaxSize())
                 games.size < WALL_MIN_GAMES -> CapsuleFan(games)
                 else -> CapsuleWall(games, owned = owned, featured = featured)
             }
         },
-        scrim = { if (games.size >= WALL_MIN_GAMES) WallFade(bottomWhenTall = true) },
+        scrim = { if (games.size >= WALL_MIN_GAMES || com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty()) WallFade(bottomWhenTall = true) },
         words = {
             val onboardingActive by com.droiddeck.launcher.session.Onboarding.active.collectAsState()
             val onboardingFailed by com.droiddeck.launcher.session.Onboarding.failed.collectAsState()
@@ -193,8 +175,6 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
                 if (!settling && (s.busy || (s.available != null && s.available != s.installed))) RuntimeChip(s)
                 else if (!settling && setupNeedsAttention(s)) SecondaryButton(stringResource(R.string.play_needs_you), compact = true,
                     modifier = Modifier.testTag("play-needs-you")) { SetupTabs.openSection = SettingsSection.OVERVIEW }
-                else if (!settling && s.integration.suggested && signedIn && !limitBlocks)
-                    IntegrationSuggestion(s.integration, { a.onSteamIntegration(null) }, a.onDismissIntegration)
             }
             if (narrow) Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -228,9 +208,10 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
                 stringResource(if (limitBlocks) R.string.onboarding_button_finish else R.string.onboarding_button_getting_ready, overall),
                 enabled = limitBlocks, main = true, large = true, progress = overall / 100f,
                 modifier = Modifier.testTag("play-steam"), onClick = { a.onQueuePlaySteam(); ChildProcessSetup.request?.invoke() ?: a.onShowPhantomGate() },
-            ) else PrimaryButton(stringResource(R.string.games_play_steam), enabled = !s.busy, main = true, large = true, icon = Icons.Filled.PlayArrow, modifier = Modifier.testTag("play-steam"), onClick = click)
+            ) else PrimaryButton(if (s.steamGames.any { wowInstalle(it) }) stringResource(R.string.games_play_steam) else "Installer World of Warcraft", enabled = !s.busy, main = true, large = true, icon = Icons.Filled.PlayArrow, modifier = Modifier.testTag("play-steam"), onClick = click)
         },
         rows = { tab -> a.modeSheet(mode, tab, extras) },
+        beside = { if (s.steamGames.any { wowInstalle(it) }) VersionsWow(games.size) },
     )
 }
 
@@ -467,3 +448,8 @@ private fun CapsuleFan(games: List<Library.SteamGame>) {
 }
 
 private class FanSlot(val x: Float, val y: Float, val height: Float, val lean: Float)
+
+
+/** Azeroth Pocket : WoW (retail) installé par Battle.net. */
+internal fun wowInstalle(g: Library.SteamGame): Boolean =
+    g.source == com.droiddeck.launcher.stores.Store.BATTLENET.id && g.storeId?.let(com.droiddeck.launcher.runtime.BattleNet::title)?.uid?.startsWith("wow") == true

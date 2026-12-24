@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.droiddeck.launcher.core.FexPreset
-import com.droiddeck.launcher.runtime.DeckyManager
-import com.droiddeck.launcher.session.BootMovie
 import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.session.SessionService
 
@@ -108,18 +106,6 @@ class ModeSettings(
     val bootMovieImporting: Boolean = false,
     val bootMovieProgress: Int = -1,
     val integration: com.droiddeck.launcher.core.SteamIntegration.State? = null,
-    val deckyInstalled: String? = null,
-    val deckyLatestRelease: DeckyManager.Release? = null,
-    val deckyBranch: Int = DeckyManager.BRANCH_STABLE,
-    val deckyChecking: Boolean = false,
-    val deckyStage: String? = null,
-    val deckyPercent: Int = -1,
-    val deckyDownloadingBinary: Boolean = false,
-    val deckyEnabled: Boolean = false,
-    val deckySessionRunning: Boolean = false,
-    val deckyPlugins: List<com.droiddeck.launcher.runtime.DeckyStore.Installed> = emptyList(),
-    val deckyStore: List<com.droiddeck.launcher.runtime.DeckyStore.Plugin>? = null,
-    val deckyStoreFailed: Boolean = false,
 )
 
 class ModeSettingsActions(
@@ -174,15 +160,6 @@ class ModeSettingsActions(
     val onIntegration: (com.droiddeck.launcher.core.SteamIntegration.Feature) -> Unit = {},
     val onIntegrationAppInfo: () -> Unit = {},
     val onIntegrationLocation: () -> Unit = {},
-    val onDeckyInstall: (DeckyManager.Release) -> Unit = {},
-    val onDeckyCheck: () -> Unit = {},
-    val onDeckyBranch: (Int) -> Unit = {},
-    val onDeckyEnabled: (Boolean) -> Unit = {},
-    val onDeckyUninstall: () -> Unit = {},
-    val onPickDeckyPluginZip: () -> Unit = {},
-    val onDeckyStoreRefresh: () -> Unit = {},
-    val onDeckyStoreInstall: (com.droiddeck.launcher.runtime.DeckyStore.Plugin) -> Unit = {},
-    val onDeckyRemove: (com.droiddeck.launcher.runtime.DeckyStore.Installed) -> Unit = {},
     val onDismiss: () -> Unit,
 )
 
@@ -232,8 +209,6 @@ class SheetExtras(
 fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: SheetExtras = SheetExtras()) {
     val steam = s.mode == SessionService.MODE_STEAM
     val host = rememberMenuHost()
-    if (tab == SheetTab.DECKY) { DeckyGroups(s, a, host); return }
-    if (tab == SheetTab.BOOT_MOVIES) { if (s.bootMovie != null) BootMovieGroup(s, a, host); return }
     Text(
         stringResource(when (s.mode) {
             SessionService.MODE_STEAM -> R.string.sheet_scope_steam
@@ -562,8 +537,6 @@ fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: 
                 onPick = a.onSteamClientArch,
             )
         }
-        if (s.integration != null) SteamIntegrationGroup(s.integration,
-            onFeature = a.onIntegration, onAppInfo = a.onIntegrationAppInfo, onLocation = a.onIntegrationLocation)
     }
 }
 
@@ -591,33 +564,6 @@ internal fun ProtonOptions(
     )
     ToggleRow(host, "ssbs", stringResource(R.string.force_ssbs_title), stringResource(R.string.force_ssbs_hint), forceSsbs, onChange = onForceSsbs)
     GameEnvironmentRow()
-}
-
-@Composable
-internal fun DeckyZipWarningDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var left by remember { mutableIntStateOf(if (SessionPrefs.deckyZipWarningSeen(context)) 0 else DECKY_ZIP_WARNING_SECONDS) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        while (left > 0) {
-            kotlinx.coroutines.delay(1000L)
-            left--
-        }
-        SessionPrefs.setDeckyZipWarningSeen(context)
-    }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.decky_zip_warning_title)) },
-        text = { Text(stringResource(R.string.decky_zip_warning_text)) },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onConfirm, enabled = left == 0, modifier = Modifier.focusGlide(CircleShape)) {
-                Text(
-                    if (left > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.decky_zip_warning_wait, left, left)
-                    else stringResource(R.string.decky_zip_warning_continue),
-                )
-            }
-        },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.focusGlide(CircleShape)) { Text(stringResource(R.string.common_cancel)) } },
-    )
 }
 
 private const val DECKY_ZIP_WARNING_SECONDS = 5

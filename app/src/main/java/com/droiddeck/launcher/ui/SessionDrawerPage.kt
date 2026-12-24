@@ -14,7 +14,6 @@ internal enum class SessionDrawerPage(val firstControl: String) {
     DISPLAY("section-display"),
     EFFECTS("section-effects-look"),
     GAMES("section-game-profile"),
-    VR("section-vr-steamvr"),
     SESSION("pause"),
     MORE("more-edit"),
     ACHIEVEMENTS("achievements"),
@@ -23,8 +22,6 @@ internal enum class SessionDrawerPage(val firstControl: String) {
 
 internal object DrawerPages {
     private val defaultOrder = SessionDrawerPage.entries.toMutableList().apply {
-        remove(SessionDrawerPage.VR)
-        add(indexOf(SessionDrawerPage.MORE) + 1, SessionDrawerPage.VR)
     }.toList()
 
     var order by mutableStateOf(defaultOrder)
@@ -79,7 +76,7 @@ internal object DrawerPages {
 }
 
 internal fun offeredDrawerPages(
-    hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
+    hasAchievements: Boolean = false, hasAgent: Boolean = false,
 ): List<SessionDrawerPage> =
     DrawerPages.order.filter {
         (hasAchievements || it != SessionDrawerPage.ACHIEVEMENTS) &&
@@ -87,7 +84,7 @@ internal fun offeredDrawerPages(
     }
 
 internal fun sessionDrawerPages(
-    hasAchievements: Boolean = false, hasAgent: Boolean = com.droiddeck.launcher.agent.AgentTab.shown,
+    hasAchievements: Boolean = false, hasAgent: Boolean = false,
 ): List<SessionDrawerPage> = offeredDrawerPages(hasAchievements, hasAgent).filter { it !in DrawerPages.hidden }
 
 /** The pages shown as tabs: everything up to and including the More tab. */

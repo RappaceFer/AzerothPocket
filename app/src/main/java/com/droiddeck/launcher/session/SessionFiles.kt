@@ -404,8 +404,7 @@ object SessionFiles {
             Log.e(TAG, "could not write root-socket")
         }
 
-        BootMovie.syncFromSteam(context)
-        val startupMovie = BootMovie.prepare(context)
+        val startupMovie: File? = null
         val force = SessionPrefs.bootMovieApplyNext(context)
         val steamHomes = listOf(File(root, "root/.local/share/Steam")) +
             listOf(File(root, "root/.droiddeck-x64/.local/share/Steam")).filter { File(it, "config").isDirectory }
@@ -426,11 +425,6 @@ object SessionFiles {
             if (startupMovie != null) stageStartupMovie(startupMovie, movieDir, "steam_os_startup.webm")
             val before = startupMoviePath(config)
             val done = if (bigPictureMovieInstalled) ensureStartupMovieDefault(config, force) else resetMissingStartupMovie(config, force)
-            BootMovieReport.note(
-                context,
-                "stage session=$startsSession pending=$force choice=${SessionPrefs.bootMovie(context)} movie=${startupMovie?.path} " +
-                    "staged=$bigPictureMovieInstalled done=$done steam=${home.path} config: $before -> ${startupMoviePath(config)}",
-            )
             if (startsSession) {
                 synchronized(STEAM_CONFIG) {
                     val shuffle = SessionPrefs.bootMovieShuffle(context)
