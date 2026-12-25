@@ -99,7 +99,7 @@ public final class EcranTactile extends View implements Doigts.Sortie, ActionTac
     private boolean camEnfonce;
     // Azeroth Pocket : ce que fait chaque geste, dessiné sur les joysticks.
     private Drawable main, butin, marcheur, cible, saut;
-    private boolean iconesGestes = true;
+    private boolean iconesGestes = true, balayageArc = true;
     private final StickTapGesture gesteCam = new StickTapGesture();
     private final Runnable appuiCam = this::ciblerDepuisCamera;
     // État.
@@ -134,7 +134,9 @@ public final class EcranTactile extends View implements Doigts.Sortie, ActionTac
         tolerance = ViewConfiguration.get(jeu).getScaledTouchSlop();
         doigts = new Doigts(this, tolerance);
         // 1.2.7 : taper vite sur l'arc de sorts (autour du joystick caméra) n'ouvre ni sacs ni carte.
-        doigts.zoneSorts = (zx, zy) -> camRayon > 0 && Math.hypot(zx - camX, zy - camY) < camRayon * 3.3f;
+        // Azeroth Pocket : zone resserrée sur l'arc (elle avalait les glissés bien plus loin) et réglable.
+        balayageArc = TouchConfig.balayageArc(jeu);
+        doigts.zoneSorts = (zx, zy) -> balayageArc && camRayon > 0 && Math.hypot(zx - camX, zy - camY) < camRayon * 2.7f;
         post(verifMarche);
         doigts.setMarcheProgressive(TouchConfig.marcheProgressive(getContext()));
         pinceau.setTypeface(normal);
@@ -1721,6 +1723,7 @@ public final class EcranTactile extends View implements Doigts.Sortie, ActionTac
     /** Après un changement de taille ou de transparence : redessine les commandes. */
     public void actualiser() {
         iconesGestes = TouchConfig.iconesJoysticks(getContext());
+        balayageArc = TouchConfig.balayageArc(getContext());
         appliquerStyles();
         rafraichir();
     }

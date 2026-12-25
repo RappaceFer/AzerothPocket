@@ -99,7 +99,7 @@ public final class Grimoire extends FrameLayout {
         panneau.addView(entete());
         onglets = new LinearLayout(jeu);
         onglets.setGravity(Gravity.CENTER);
-        onglets.setPadding(0, px(10), 0, px(6));
+        onglets.setPadding(0, px(court() ? 4 : 10), 0, px(court() ? 0 : 6));
         panneau.addView(onglets, new LinearLayout.LayoutParams(-1, -2));
         String[][] noms = {{"Commandes", "Controls"}, {"Image", "Picture"}, {"Session", "Session"}};
         int[] icones = {R.drawable.st_ic_hand_pointing, R.drawable.st_ic_palette, R.drawable.st_ic_app_window};
@@ -108,7 +108,7 @@ public final class Grimoire extends FrameLayout {
             View m = medaillon(icones[i], tr(noms[i][0], noms[i][1]), () -> montrerPage(n));
             medaillons.add(m);
             // Hauteur fixe : une View simple en « wrap_content » prendrait toute la place et cacherait les pages.
-            onglets.addView(m, new LinearLayout.LayoutParams(0, px(80), 1));
+            onglets.addView(m, new LinearLayout.LayoutParams(0, px(court() ? 62 : 80), 1));
         }
 
         defile = new ScrollView(jeu);
@@ -163,7 +163,7 @@ public final class Grimoire extends FrameLayout {
     public void ouvrir() {
         if (ouvert) return;
         ouvert = true;
-        int large = Math.max(px(380), Math.round(getRootView().getWidth() * .44f));
+        int large = Math.max(px(court() ? 410 : 380), Math.round(getRootView().getWidth() * .44f));
         if (getRootView().getWidth() > 0) large = Math.min(large, Math.round(getRootView().getWidth() * .92f));
         panneau.getLayoutParams().width = large;
         panneau.requestLayout();
@@ -305,6 +305,10 @@ public final class Grimoire extends FrameLayout {
                 tr("Taille, place, style et couleurs", "Size, place, style and colours"), this::sousBoutons);
         sousMenu(R.drawable.st_ic_cursor_click, GEMME_ROSE, tr("Double tap sur l'écran", "Double tap on the screen"),
                 nomsDoubleTap()[TouchConfig.doubleTap(c)], this::sousDoubleTap);
+        interrupteur(tr("Glisser sur l'arc : changer de page", "Swipe the arc: change page"),
+                tr("Coupe-le pour prendre et déplacer ce qui est dessous (sacs, objets). La page change alors avec le bouton de l'arc.",
+                        "Turn it off to grab and move what is underneath (bags, items). Pages then change with the arc's button."),
+                TouchConfig.balayageArc(c), v -> { TouchConfig.setBalayageArc(c, v); ecran.actualiser(); });
         action(R.drawable.st_ic_hand_pointing, GEMME_VIOLET, tr("Guide des gestes", "Gesture guide"), null,
                 false, () -> { fermer(); ecran.executer(ActionTactile.GUIDE); });
     }
@@ -406,6 +410,10 @@ public final class Grimoire extends FrameLayout {
         Context c = getContext();
         rubrique(tr("Image", "Picture"));
         sousMenu(R.drawable.st_ic_palette, GEMME_ROSE, tr("Ambiance", "Look"), FiltreVideo.ambiance(c).nom(c), this::sousAmbiance);
+        sousMenu(R.drawable.st_ic_sliders_horizontal, GEMME_VIOLET, tr("Mon réglage", "My look"),
+                tr("Lumière, couleurs, ombres, netteté", "Light, colours, shadows, sharpness"), this::sousPerso);
+        sousMenu(R.drawable.st_ic_option, GEMME_BLEU, tr("Lissage des bords", "Edge smoothing"),
+                nomsLissage()[FiltreVideo.lissage(c)], this::sousLissage);
         sousMenu(R.drawable.st_ic_magnifying_glass, GEMME_TURQUOISE, tr("Définition", "Resolution"),
                 nomsDefinition()[Economie.definition(c)], this::sousDefinition);
 
@@ -431,6 +439,63 @@ public final class Grimoire extends FrameLayout {
             String raison = ((HoteJeu) jeu).choisirAmbiance(toutes[i]);
             if (raison != null) message(raison);
         });
+    }
+
+    private final Runnable appliquePerso = this::appliquerPerso;
+    private void appliquerPerso() {
+        String raison = ((HoteJeu) jeu).choisirAmbiance(FiltreVideo.Ambiance.PERSO);
+        if (raison != null) message(raison);
+    }
+
+    /** Les curseurs de l'image, vus en direct dans le jeu. */
+    private void sousPerso() {
+        Context c = getContext();
+        TextView note = texte(tr("Bouge un curseur : l'image change tout de suite, et l'ambiance passe sur « Mon réglage ».",
+                "Move a slider: the picture changes right away, and the look switches to “My look”."), 12, Parure.t(0xAAF2E6C9), false);
+        note.setPadding(px(4), px(6), px(4), px(6));
+        contenu.addView(note);
+        String[] noms = {tr("Lumière", "Light"), tr("Contraste", "Contrast"), tr("Couleurs", "Colours"), tr("Éclaircir les ombres", "Lift shadows"),
+                tr("Netteté", "Sharpness")};
+        int[] p = FiltreVideo.perso(c);
+        for (int i = 0; i < noms.length; i++) {
+            final int k = i;
+            curseur(noms[i], FiltreVideo.mini(i), FiltreVideo.maxi(i), p[i], i == FiltreVideo.COULEURS ? " %" : "", v -> reglerPerso(k, v));
+        }
+        interrupteur(tr("Ciels sans bandes", "Smooth skies"),
+                tr("Efface les marches dans le ciel et le brouillard. Fait travailler un peu plus la puce.",
+                        "Removes the steps in skies and fog. Works the chip a little more."),
+                p[FiltreVideo.CIEL] > 0, v -> reglerPerso(FiltreVideo.CIEL, v ? 1 : 0));
+        action(R.drawable.st_ic_arrow_counter_clockwise, GEMME_GRIS, tr("Tout remettre à zéro", "Reset everything"), null, false, () -> {
+            FiltreVideo.perso(c, null);
+            appliquePerso.run();
+            redessiner();
+        });
+    }
+
+    private void reglerPerso(int k, int v) {
+        int[] p = FiltreVideo.perso(getContext());
+        p[k] = v;
+        FiltreVideo.perso(getContext(), p);
+        removeCallbacks(appliquePerso);
+        postDelayed(appliquePerso, 40);
+    }
+
+    private String[] nomsLissage() { return new String[]{tr("Aucun", "None"), "FXAA", "SMAA"}; }
+
+    private void sousLissage() {
+        Context c = getContext();
+        TextView note = texte(tr("Adoucit les bords en escalier. Marche avec toutes les ambiances.",
+                "Softens jagged edges. Works with every look."), 12, Parure.t(0xAAF2E6C9), false);
+        note.setPadding(px(4), px(6), px(4), px(6));
+        contenu.addView(note);
+        liste(nomsLissage(), new String[]{tr("L'image telle quelle. Le plus frais.", "The picture as is. The coolest."),
+                tr("Léger. Peut adoucir un peu les petits textes.", "Light. May soften small text a little."),
+                tr("Plus fin, garde mieux les textes. Demande plus à la puce.", "Finer, keeps text better. Asks more of the chip.")},
+                FiltreVideo.lissage(c), i -> {
+                    FiltreVideo.lissage(c, i);
+                    String raison = ((HoteJeu) jeu).choisirAmbiance(FiltreVideo.ambiance(c));
+                    if (raison != null) message(raison);
+                });
     }
 
     private String[] nomsDefinition() {
@@ -666,10 +731,14 @@ public final class Grimoire extends FrameLayout {
         ligne.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout titres = new LinearLayout(getContext());
         titres.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams lpe = new LinearLayout.LayoutParams(px(66), px(66));
+        boolean court = court();
+        int cote = px(court ? 46 : 66);
+        LinearLayout.LayoutParams lpe = new LinearLayout.LayoutParams(cote, cote);
         lpe.rightMargin = px(10);
         ligne.addView(new Embleme(getContext()), lpe);
-        TextView titre = texte(tr("Grimoire", "Grimoire"), 26, Parure.OR_CLAIR, true);
+        TextView titre = texte(tr("Grimoire", "Grimoire"), court ? 21 : 26, Parure.OR_CLAIR, true);
+        titre.setMaxLines(1);
+        titre.setHorizontallyScrolling(true); // jamais coupé en plusieurs lignes
         titre.setTypeface(Parure.LETTRES);
         titre.addOnLayoutChangeListener((v, g, h, d, b, og, oh, od, ob) -> {
             if (b - h > 0) titre.getPaint().setShader(new LinearGradient(0, (b - h) * .2f, 0, (b - h) * .85f,
@@ -679,7 +748,8 @@ public final class Grimoire extends FrameLayout {
         titres.addView(titre);
         TextView sous = texte(tr("RÉGLAGES DE LA PARTIE", "GAME SETTINGS"), 10, Parure.OR, false);
         sous.setLetterSpacing(.25f);
-        titres.addView(sous);
+        sous.setMaxLines(1);
+        if (!court) titres.addView(sous);
         ligne.addView(titres, new LinearLayout.LayoutParams(0, -2, 1));
         ligne.addView(rond(R.drawable.st_ic_app_window, false, () -> { fermer(); ((HoteJeu) jeu).petiteFenetre(); }));
         ligne.addView(rond(R.drawable.st_ic_keyboard, false, () -> { fermer(); ecran.executer(ActionTactile.CLAVIER); }));
@@ -715,7 +785,8 @@ public final class Grimoire extends FrameLayout {
         ImageView b = new ImageView(getContext());
         b.setImageResource(icone);
         b.setColorFilter(danger ? ROUGE : Parure.OR_CLAIR);
-        int p = px(10);
+        boolean court = court();
+        int p = px(court ? 9 : 10);
         b.setPadding(p, p, p, p);
         GradientDrawable fond = new GradientDrawable();
         fond.setShape(GradientDrawable.OVAL);
@@ -723,8 +794,8 @@ public final class Grimoire extends FrameLayout {
         fond.setStroke(px(1.5f), danger ? 0xAAE06A55 : Parure.t(0xAAD9A84A));
         b.setBackground(fond);
         b.setOnClickListener(v -> quoi.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(42), px(42));
-        lp.leftMargin = px(8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(court ? 38 : 42), px(court ? 38 : 42));
+        lp.leftMargin = px(court ? 6 : 8);
         b.setLayoutParams(lp);
         return b;
     }
@@ -733,10 +804,11 @@ public final class Grimoire extends FrameLayout {
     private View medaillon(int icone, String nom, Runnable quoi) {
         Drawable d = getContext().getDrawable(icone);
         Drawable energie = getContext().getDrawable(R.drawable.ap_energie);
+        boolean court = court();
         View v = new View(getContext()) {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas t) {
-                float cx = getWidth() / 2f, r = px(22), cy = r + px(4);
+                float cx = getWidth() / 2f, r = px(court ? 18 : 22), cy = r + px(4);
                 boolean on = isSelected();
                 if (on) {
                     p.setShader(new RadialGradient(cx, cy, r * 2.2f, Parure.t(0x66FAD27A), Parure.t(0x00FAD27A), Shader.TileMode.CLAMP));
@@ -773,10 +845,10 @@ public final class Grimoire extends FrameLayout {
                 p.setTypeface(Parure.LETTRES);
                 p.setTextSize(px(12));
                 p.setColor(on ? Parure.OR_CLAIR : Parure.t(0xCCF2E6C9));
-                t.drawText(nom, cx, cy + r + px(17), p);
+                t.drawText(nom, cx, cy + r + px(court ? 15 : 17), p);
             }
         };
-        v.setMinimumHeight(px(76));
+        v.setMinimumHeight(px(court ? 60 : 76));
         v.setOnClickListener(x -> quoi.run());
         return v;
     }
@@ -1031,6 +1103,11 @@ public final class Grimoire extends FrameLayout {
     private String tr(String fr, String en) { return Traduction.texte(getContext(), fr, en); }
 
     private int px(float v) { return Math.round(v * dp); }
+    /** Écran de téléphone (peu de hauteur) : en-tête et onglets plus petits, plus de place pour les réglages. */
+    private boolean court() {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        return Math.min(m.widthPixels, m.heightPixels) < 520 * dp;
+    }
 
     // ------------------------------------------------------------------------------------------------ La reliure
 

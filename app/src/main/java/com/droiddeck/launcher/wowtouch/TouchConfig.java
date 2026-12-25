@@ -30,6 +30,9 @@ public final class TouchConfig {
     public static void setVitesseCamera(Context c,int v){ prefs(c).edit().putInt("st_cam_vitesse",Math.round(bound(v,50,300))).apply(); }
     public static boolean limiteChaleur(Context c){ return prefs(c).getBoolean("st_limite_chaleur",true); }
     public static void setLimiteChaleur(Context c,boolean v){ prefs(c).edit().putBoolean("st_limite_chaleur",v).apply(); }
+    /** Azeroth Pocket : glisser sur l'arc de sorts change de page. Coupé, le doigt glisse normalement (objets, caméra). */
+    public static boolean balayageArc(Context c){ return prefs(c).getBoolean("azeroth_balayage_arc",true); }
+    public static void setBalayageArc(Context c,boolean v){ prefs(c).edit().putBoolean("azeroth_balayage_arc",v).apply(); }
     /** Azeroth Pocket : petites icônes des gestes sur les deux joysticks. */
     public static boolean iconesJoysticks(Context c){ return prefs(c).getBoolean("azeroth_icones_joysticks",false); }
     public static void setIconesJoysticks(Context c,boolean v){ prefs(c).edit().putBoolean("azeroth_icones_joysticks",v).apply(); }

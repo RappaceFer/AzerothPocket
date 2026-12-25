@@ -67,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import coil.compose.AsyncImage
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.AddedGames
+import com.droiddeck.launcher.runtime.CurseApi
 import com.droiddeck.launcher.runtime.CurseForgeApp
 import com.droiddeck.launcher.runtime.UserApps
 import com.droiddeck.launcher.runtime.WowAddonCatalog
@@ -273,12 +274,17 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
     var text by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<WowAddonCatalog.Category?>(null) }
     var sort by remember { mutableStateOf(WowAddonCatalog.Sort.POPULAR) }
-    var source by remember(curseForge != null) { mutableStateOf(if (curseForge != null) AddonSource.CURSE else AddonSource.WOWI) }
+    var source by remember(curseForge != null) { mutableStateOf(if (curseForge != null || CurseApi.cle(context).isNotEmpty()) AddonSource.CURSE else AddonSource.WOWI) }
+    // Azeroth Pocket : CurseForge par son API, avec la clé du joueur (rien à installer).
+    val api = source == AddonSource.CURSE && curseForge == null
+    var cle by remember { mutableStateOf(CurseApi.cle(context)) }
+    var changerCle by remember { mutableStateOf(false) }
+    val demanderCle = api && (cle.isEmpty() || changerCle)
     val curse = if (source == AddonSource.CURSE && link != null) curseForge else null
     LaunchedEffect(link) { link?.refresh() }
     var notice by remember { mutableStateOf<Int?>(null) }
     var curseInstalls by remember { mutableIntStateOf(0) }
-    val results = remember(text, category, sort, target, curse) { AddonResults() }
+    val results = remember(text, category, sort, target, curse, api, cle) { AddonResults() }
     val installing = remember { mutableStateMapOf<String, Int>() }
     val installed = remember { mutableStateMapOf<String, Pair<String, String>>() }
     val categories by produceState(emptyList<WowAddonCatalog.Category>()) {
@@ -302,7 +308,7 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
         return diskStatus(addon.folders, present.disk, latest, addon.id)
     }
     fun load(page: Int) {
-        if (results.loading) return
+        if (results.loading || (api && cle.isEmpty())) return
         results.loading = true
         results.failed = null
         val into = target
@@ -315,6 +321,7 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
             val got = withContext(Dispatchers.IO) {
                 runCatching {
                     if (via != null) via.call(context, into) { CurseForgeApp.search(context, it.inspector, it.guid, words, order, page) }
+                    else if (api) CurseApi.search(context, into, words, order, page)
                     else WowAddonCatalog.search(context, WowAddonCatalog.Query(words, cat, WowAddonCatalog.client(into), order), page)
                 }
             }
@@ -402,7 +409,7 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
             if (done.isFailure) Toast.makeText(context, R.string.fm_delete_failed, Toast.LENGTH_LONG).show()
         }
     }
-    val sourceName = stringResource(if (curse != null) R.string.addons_source_curse else R.string.addons_source_wowi)
+    val sourceName = stringResource(if (curse != null || api) R.string.addons_source_curse else R.string.addons_source_wowi)
     val grid = rememberLazyGridState()
     LaunchedEffect(results, grid) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index to grid.layoutInfo.totalItemsCount }.collect { (last, total) ->
@@ -424,13 +431,14 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
             }
         }
         val sourceChip: @Composable () -> Unit = {
-            if (curseForge != null) BrowseDropdown(sourceName) { first, done ->
-                MenuItem(stringResource(R.string.addons_source_wowi), curse == null, focusRequester = first) { source = AddonSource.WOWI; done() }
-                MenuItem(stringResource(R.string.addons_source_curse), curse != null) { source = AddonSource.CURSE; done() }
+            BrowseDropdown(sourceName) { first, done ->
+                MenuItem(stringResource(R.string.addons_source_wowi), curse == null && !api, focusRequester = first) { source = AddonSource.WOWI; done() }
+                MenuItem(stringResource(R.string.addons_source_curse), curse != null || api) { source = AddonSource.CURSE; done() }
+                if (api && cle.isNotEmpty()) MenuItem(motCle("Changer ma clé", "Change my key"), false) { changerCle = true; done() }
             }
         }
         val categoryChip: @Composable () -> Unit = {
-            if (curse == null && categories.isNotEmpty()) BrowseDropdown(category?.name ?: stringResource(R.string.addons_category_all)) { first, done ->
+            if (curse == null && !api && categories.isNotEmpty()) BrowseDropdown(category?.name ?: stringResource(R.string.addons_category_all)) { first, done ->
                 MenuItem(stringResource(R.string.addons_category_all), category == null, focusRequester = first) { category = null; done() }
                 categories.forEach { option -> MenuItem(option.name, category?.id == option.id) { category = option; done() } }
             }
@@ -475,6 +483,11 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
                 }
             }
         }
+        if (demanderCle) CleCurseForge(cle, onAnnuler = if (cle.isEmpty()) null else ({ changerCle = false })) { nouvelle ->
+            CurseApi.cle(context, nouvelle)
+            cle = nouvelle
+            changerCle = false
+        }
         val thumb = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         LazyVerticalGrid(
             GridCells.Adaptive(400.dp), Modifier.fillMaxWidth().weight(1f).scrollThumb(grid, thumb), state = grid,
@@ -493,14 +506,57 @@ internal fun AddonBrowserDialog(targets: List<WowAddons.Target>, initial: WowAdd
                             Text(stringResource(notice!!), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             BrowseChip(stringResource(R.string.stores_dl_retry), false) { load(0) }
                         }
+                        api && cle.isEmpty() -> {}
                         results.failed != null -> {
-                            Text(stringResource(R.string.addons_unreachable, sourceName), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (api) results.failed!! else stringResource(R.string.addons_unreachable, sourceName), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             BrowseChip(stringResource(R.string.stores_dl_retry), false) { load(if (results.items.isEmpty()) 0 else results.page + 1) }
                         }
                         results.items.isEmpty() -> Text(stringResource(R.string.addons_none_found), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
+        }
+    }
+}
+
+private fun langueFr(context: Context) = context.resources.configuration.locales[0]?.language == "fr"
+
+@Composable
+private fun motCle(fr: String, en: String): String = if (langueFr(LocalContext.current)) fr else en
+
+/** La clé CurseForge du joueur : tapée une fois, gardée sur l'appareil, jamais livrée avec l'appli. */
+@Composable
+private fun CleCurseForge(actuelle: String, onAnnuler: (() -> Unit)?, onCle: (String) -> Unit) {
+    val context = LocalContext.current
+    var saisie by remember { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val garder = { if (saisie.trim().length >= 20) onCle(saisie.trim()) }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).clip(Shape12).background(colors.surface.copy(alpha = 0.6f))
+            .border(1.dp, LocalPalette.current.line, Shape12).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(motCle("Ta clé CurseForge", "Your CurseForge key"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+        Text(
+            motCle("Colle ta clé API personnelle. Elle reste sur cet appareil et ne sert qu'à parler à CurseForge.",
+                "Paste your personal API key. It stays on this device and is only used to talk to CurseForge."),
+            fontSize = 12.sp, color = colors.onSurfaceVariant,
+        )
+        AdbTextField(
+            value = saisie, onValueChange = { saisie = it }, label = "", keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,
+            placeholder = if (actuelle.isEmpty()) "\$2a\$10\$…" else motCle("Nouvelle clé", "New key"), compact = true, showLabel = false,
+            modifier = Modifier.fillMaxWidth(), onDone = garder,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PrimaryButton(motCle("Enregistrer", "Save"), compact = true) { garder() }
+            SecondaryButton(motCle("Obtenir une clé", "Get a key"), compact = true) {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(CurseApi.CONSOLE))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+            if (actuelle.isNotEmpty()) SecondaryButton(motCle("Oublier ma clé", "Forget my key"), compact = true) { onCle("") }
+            if (onAnnuler != null) SecondaryButton(stringResource(R.string.common_cancel), compact = true) { onAnnuler() }
         }
     }
 }
@@ -591,7 +647,8 @@ private fun formatCount(count: Long): String = when {
 internal fun installAddon(context: Context, addon: WowAddonCatalog.Addon, target: WowAddons.Target, progress: (Int) -> Unit): Pair<String, String?> {
     val zip = File(File(context.cacheDir, "wowaddons"), "download-wowi-${addon.id.filter(Char::isLetterOrDigit)}-${java.util.UUID.randomUUID()}.zip")
     return try {
-        val version = WowAddonCatalog.download(context, addon, zip, progress) ?: addon.summary
+        val version = if (addon.id.startsWith(CurseApi.PREFIXE)) CurseApi.download(context, addon, target, zip, progress)
+            else WowAddonCatalog.download(context, addon, zip, progress) ?: addon.summary
         if (SessionState.running) return context.getString(R.string.main_addons_close_session) to null
         val names = WowAddons.import(zip, target, WowAddons.Origin(addon.id, version).takeIf { version.isNotBlank() }, context)
         if (names.isEmpty()) context.getString(R.string.main_addons_none, addon.name) to null

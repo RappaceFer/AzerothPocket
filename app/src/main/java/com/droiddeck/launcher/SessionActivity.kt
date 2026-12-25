@@ -5875,9 +5875,9 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         SessionPrefs.setHudEnabled(this, oui); hudOn = oui; hud.refresh()
     }
     override fun replacerStats() {}
-    /** Azeroth Pocket : Normal, Net ou Divin, tout de suite et pour les prochaines parties. */
+    /** Azeroth Pocket : l'ambiance choisie et le lissage des bords, tout de suite et pour les prochaines parties. */
     override fun choisirAmbiance(a: com.droiddeck.launcher.wowtouch.FiltreVideo.Ambiance): String? {
-        val nette: Int; val filtre: Int; val e: com.droiddeck.launcher.gpu.ScreenEffects
+        val nette: Int; val filtre: Int; var e: com.droiddeck.launcher.gpu.ScreenEffects
         when (a) {
             com.droiddeck.launcher.wowtouch.FiltreVideo.Ambiance.NET -> {
                 filtre = 3; nette = 95
@@ -5888,8 +5888,23 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                 e = com.droiddeck.launcher.gpu.ScreenEffects(brightness = 3, contrast = 8, gamma = 0.96f, saturation = 122,
                     cas = true, casLevel = 45, deband = true)
             }
+            com.droiddeck.launcher.wowtouch.FiltreVideo.Ambiance.FEERIQUE -> {
+                filtre = 3; nette = 80
+                e = com.droiddeck.launcher.gpu.ScreenEffects(brightness = 2, gamma = 1.12f, saturation = 122, cas = true, casLevel = 20, deband = true)
+            }
+            com.droiddeck.launcher.wowtouch.FiltreVideo.Ambiance.SOMBRE -> {
+                filtre = 3; nette = 90
+                e = com.droiddeck.launcher.gpu.ScreenEffects(contrast = 14, gamma = 1.06f, saturation = 94, cas = true, casLevel = 45)
+            }
+            com.droiddeck.launcher.wowtouch.FiltreVideo.Ambiance.PERSO -> {
+                val p = com.droiddeck.launcher.wowtouch.FiltreVideo.perso(this)
+                filtre = 3; nette = 75 + p[4] / 5
+                e = com.droiddeck.launcher.gpu.ScreenEffects(brightness = p[0], contrast = p[1], saturation = p[2],
+                    gamma = if (p[3] == 0) 1f else 1f + p[3] / 100f, cas = p[4] > 0, casLevel = p[4], deband = p[5] > 0)
+            }
             else -> { filtre = 3; nette = 75; e = com.droiddeck.launcher.gpu.ScreenEffects.OFF }
         }
+        e = e.copy(aaMode = com.droiddeck.launcher.wowtouch.FiltreVideo.lissage(this))
         com.droiddeck.launcher.wowtouch.FiltreVideo.retenir(this, a)
         for (profil in setOf(null, currentScreenEffectsProfileId())) {
             SessionPrefs.setScreenEffects(this, profil, e)
