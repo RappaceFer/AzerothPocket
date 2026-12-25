@@ -16,8 +16,14 @@ World of Warcraft on an Android phone or tablet, running **on the device itself*
 - **Touch controls**: two sticks, round menu, keyboard, tap and double-tap gestures (from [StreamTouch](https://github.com/RappaceFer/StreamTouch)).
 - **Streaming Touch addon included**: spell arc, bags, minimap and unit frames, laid out for phone or tablet.
 - **Less heat**: frame limit (20, 24, 30 or 60), Economy preset, 60 Hz screen.
-- **Picture**: three resolutions (Light, Sharp, Very sharp) and three looks (Normal, Sharp, Divine), changed from the in-game Grimoire.
-- **Addons**: browse and install from the app. CurseForge search needs your own API key; none is included.
+- **Picture**: three resolutions (Light, Sharp, Very sharp) five looks (Normal, Sharp, Divine, Fairytale, Dark), your own sliders and optional edge smoothing, changed live from the in-game Grimoire.
+- **Addons**: browse and install from the app. WoWInterface works right away. CurseForge (from version 1.3) needs your own API key, kept on your device; none is included.
+
+## In game
+
+<p align="center"><img src="docs/azeroth-pocket-game.jpg" width="66%" alt="World of Warcraft: Forever on a Xiaomi Pad 8 with the touch controls and the statistics panel"> <img src="docs/azeroth-pocket-grimoire.jpg" width="29%" alt="The Grimoire, the in-game settings"></p>
+
+This capture was taken on a Xiaomi Pad 8 after **1 h 03 of play**: battery at **35 °C**, **19.9 fps** on average with the 20 fps limit, 1600x1068, Fairytale look. One device, one session: yours may differ.
 
 ## Install
 
@@ -59,8 +65,9 @@ World of Warcraft sur un téléphone ou une tablette Android, **directement sur 
 - **Commandes tactiles** : deux joysticks, menu rond, clavier, gestes (repris de StreamTouch).
 - **Addon Streaming Touch inclus** : arc de sorts, sacs, mini-carte et cadres, placés pour téléphone ou tablette.
 - **Moins de chauffe** : 20, 24, 30 ou 60 images par seconde, préréglage Économie, écran à 60 Hz.
-- **Image** : trois définitions (Légère, Nette, Très nette) et trois ambiances (Normal, Net, Divin), depuis le Grimoire.
-- **Addons** : à chercher et installer depuis l'appli. La recherche CurseForge demande ta propre clé ; aucune n'est fournie.
+- **Image** : trois définitions (Légère, Nette, Très nette) cinq ambiances (Normal, Net, Divin, Féerique, Sombre), tes propres curseurs et un lissage des bords au choix, en direct depuis le Grimoire.
+- **Mesuré en jeu** : sur une Xiaomi Pad 8, après 1 h 03, batterie à 35 °C et 19,9 images par seconde en moyenne (limite à 20). Un seul appareil, une seule partie : le tien peut donner autre chose.
+- **Addons** : à chercher et installer depuis l'appli. WoWInterface marche tout de suite. CurseForge (à partir de la version 1.3) demande ta propre clé API, gardée sur ton appareil ; aucune n'est fournie.
 
 **Installation** : Android 9 ou plus, 64 bits, Adreno 730 ou plus conseillé (testé seulement sur POCO F7 et Xiaomi Pad 8). Installe l'APK des
 **Releases**, laisse l'appli télécharger le système, connecte-toi à Battle.net et installe WoW (environ 50 Go pour Forever).
