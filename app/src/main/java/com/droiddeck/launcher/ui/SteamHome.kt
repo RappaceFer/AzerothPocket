@@ -159,7 +159,10 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
                 else -> CapsuleWall(games, owned = owned, featured = featured)
             }
         },
-        scrim = { if (games.size >= WALL_MIN_GAMES || com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty()) WallFade(bottomWhenTall = true) },
+        scrim = { if (games.size >= WALL_MIN_GAMES || com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty()) {
+            WallFade(bottomWhenTall = true)
+            Box(Modifier.fillMaxSize().ombreAccueil(MaterialTheme.colorScheme.background))
+        } },
         words = {
             val onboardingActive by com.droiddeck.launcher.session.Onboarding.active.collectAsState()
             val onboardingFailed by com.droiddeck.launcher.session.Onboarding.failed.collectAsState()

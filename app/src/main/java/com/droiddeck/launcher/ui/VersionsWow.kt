@@ -58,7 +58,7 @@ internal fun VersionsWow(cle: Any?) {
 @Composable
 private fun InstallerAutre(ctx: android.content.Context, couleur: Color, forme: RoundedCornerShape) {
     Box(
-        Modifier.clip(forme).border(1.dp, Color.White.copy(alpha = 0.25f), forme)
+        Modifier.clip(forme).background(Color.Black.copy(alpha = 0.55f)).border(1.dp, Color.White.copy(alpha = 0.25f), forme)
             .clickable { (ctx as? com.droiddeck.launcher.FrontEndActivity)?.ouvrirBattleNet(emptyList()) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) { Text("+ Installer", fontSize = 14.sp, color = couleur.copy(alpha = 0.85f)) }

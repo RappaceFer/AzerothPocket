@@ -46,6 +46,8 @@ public final class Accueil {
                     if (n.equals("_classic_era_")) nom = "WoW Classic Era";
                     else if (n.equals("_anniversary_")) nom = "WoW Classic Anniversaire";
                     else if (n.equals("_forever_")) nom = "WoW Forever";
+                    else if (code.equals("WoWC") && new File(d, "_classic_era_").isDirectory()
+                            && !new File(d, "_classic_").isDirectory() && !new File(d, "_anniversary_").isDirectory()) nom = "WoW Classic Era";
                 }
                 out.put(code, nom == null ? code : nom);
             }

@@ -55,15 +55,22 @@ internal fun losange(cx: Float, cy: Float, r: Float) = Path().apply {
     moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close()
 }
 
+/** Une ombre douce derrière le titre et les boutons de l'accueil : les actus ne se mélangent plus au texte. */
+internal fun Modifier.ombreAccueil(teinte: Color): Modifier = drawWithCache {
+    val ombre = Brush.radialGradient(
+        0f to teinte.copy(alpha = 0.90f), 0.45f to teinte.copy(alpha = 0.72f), 1f to Color.Transparent,
+        center = Offset(size.width * 0.16f, size.height * 0.80f), radius = size.width * 0.44f,
+    )
+    onDrawBehind { drawRect(ombre) }
+}
+
 /** Le filet d'or au bord du menu de gauche. */
 internal fun Modifier.filetAzeroth(actif: Boolean): Modifier = if (!actif) this else drawWithCache {
     val l = 1.5.dp.toPx()
     val filet = Brush.verticalGradient(listOf(OR.copy(alpha = 0.05f), OR.copy(alpha = 0.75f), OR.copy(alpha = 0.05f)))
-    val pierre = losange(size.width - l / 2, size.height / 2, 5.dp.toPx())
     onDrawWithContent {
         drawContent()
         drawRect(filet, Offset(size.width - l, 0f), Size(l, size.height))
-        drawPath(pierre, OR)
     }
 }
 
