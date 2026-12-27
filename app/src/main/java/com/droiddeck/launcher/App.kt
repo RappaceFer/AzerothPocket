@@ -26,6 +26,13 @@ class App : Application() {
         com.droiddeck.launcher.runtime.NativeGuest.init(this)
         com.droiddeck.launcher.session.Onboarding.attach(this)
         Thread({ runCatching { EnhancedSessionLogShare.cleanupAbandonedStages(this) } }, "diagnostic-stage-cleanup").start()
+        // Azeroth Pocket, version perso seulement : pose une fois le nouveau thème (la version publique garde le choix du joueur).
+        if (packageName.endsWith(".test")) getSharedPreferences("azeroth_pocket", 0).let {
+            if (!it.getBoolean("themeAzerothPose", false)) {
+                com.droiddeck.launcher.session.SessionPrefs.setTheme(this, com.droiddeck.launcher.ui.Themes.AZEROTH)
+                it.edit().putBoolean("themeAzerothPose", true).apply()
+            }
+        }
         com.droiddeck.launcher.ui.Themes.loadGradient(this)
         com.droiddeck.launcher.ui.BuildWatermark.install(this)
         val process = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName()

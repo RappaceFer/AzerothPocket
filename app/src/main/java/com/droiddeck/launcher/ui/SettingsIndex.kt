@@ -10,7 +10,6 @@ internal enum class SettingsSection(val key: String, @StringRes val title: Int) 
     OVERVIEW("overview", R.string.setup_tab_overview),
     PERFORMANCE("performance", R.string.setup_tab_performance),
     CONTROLLER("controller", R.string.setup_tab_controller),
-    GLASSES("glasses", R.string.setup_tab_glasses),
     LAUNCHER("launcher", R.string.setup_tab_launcher),
     DEVELOPER("developer", R.string.setup_tab_diagnostics);
 
@@ -67,7 +66,6 @@ internal object SettingsIndex {
     val entries: List<SettingsEntry> = listOf(
         s(SettingsSection.OVERVIEW, R.string.setup_runtime, "ubuntu", "linux", "repair", "update"),
         s(SettingsSection.OVERVIEW, R.string.setup_limit, "phantom", "process", "killed", "background"),
-        s(SettingsSection.OVERVIEW, R.string.setup_account, "steam", "login", "sign in"),
 
         s(SettingsSection.PERFORMANCE, R.string.perf_override, "steam client cores", "cpu"),
         s(SettingsSection.PERFORMANCE, R.string.perf_game_cores, "cpu", "pin", "cores", "affinity"),
@@ -86,15 +84,10 @@ internal object SettingsIndex {
         s(SettingsSection.PERFORMANCE, R.string.perf_fsync, "fsync", "sync", "wine"),
         s(SettingsSection.PERFORMANCE, R.string.perf_fastsync, "ntsync", "sync", "wine"),
         s(SettingsSection.PERFORMANCE, R.string.perf_cursor_composite, "mouse", "cursor"),
-        s(SettingsSection.PERFORMANCE, R.string.perf_hostname, "name"),
-        s(SettingsSection.PERFORMANCE, R.string.perf_desktop_as_user, "root", "user", "sudo", "fakeroot"),
 
         s(SettingsSection.CONTROLLER, R.string.setup_tab_controller, "gamepad", "buttons", "mapping", "profile", "remap"),
         SettingsEntry(SettingsPlace.TAB, R.string.rail_storage, tab = "storage", words = listOf("sd card", "space", "uninstall", "disk")),
         SettingsEntry(SettingsPlace.TAB, R.string.storage_shared_mount, tab = "storage", words = listOf("sdcard", "mount", "privacy", "files")),
-        SettingsEntry(SettingsPlace.TAB, R.string.rail_decky, tab = "decky", words = listOf("plugins", "plugin store", "homebrew", "loader")),
-        SettingsEntry(SettingsPlace.TAB, R.string.rail_boot_movies, tab = "boot-movies", words = listOf("startup movie", "boot video", "animation", "steamdeckrepo")),
-        s(SettingsSection.GLASSES, R.string.setup_tab_glasses, "xreal", "viture", "vr", "ar"),
 
         s(SettingsSection.LAUNCHER, R.string.setup_theme, "color", "dark"),
         SettingsEntry(
@@ -143,15 +136,10 @@ internal object SettingsIndex {
         d(R.string.mode_session, R.string.report_problem, "logs", "log", "bug", "crash", "share", "zip"),
         d(R.string.mode_session, R.string.mode_suspend, "sleep", "background", "native", "resume"),
 
-        SettingsEntry(SettingsPlace.STEAM_QAM, R.string.drawer_frame_limit, R.string.perf_title, words = listOf("fps", "cap", "limit", "steam games")),
-        SettingsEntry(SettingsPlace.STEAM_QAM, R.string.perf_title, words = listOf("performance overlay", "fps", "counter", "tdp")),
 
         sh(R.string.drawer_page_display, R.string.display_session, "resolution", "scaling", "hdr", "refresh", "zero-copy"),
         sh(R.string.drawer_page_display, R.string.sheet_graphics_drivers, "turnip", "driver", "gpu", "adreno", "mali"),
-        sh(R.string.mode_tab_steam, R.string.setup_offline, "offline", "steam"),
-        sh(R.string.mode_audio, R.string.mode_mic, "microphone", "voice"),
         sh(R.string.mode_session, R.string.mode_suspend, "sleep", "background"),
-        sh(R.string.stores_tab_library, R.string.stores_tab_library, "second library", "sd card", "steam library"),
     )
 
     fun search(context: Context, query: String, frost: Boolean = false): List<SettingsEntry> =

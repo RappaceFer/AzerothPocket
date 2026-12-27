@@ -59,6 +59,7 @@ data class CustomThemeColors(
 )
 
 object Themes {
+    const val AZEROTH = "azeroth"
     const val GRAPHITE = "graphite"
     const val PAPER = "paper"
     const val ICON_BLUE = "blue"
@@ -191,6 +192,7 @@ object Themes {
     }
 
     val all: List<Palette> = listOf(
+        PaletteAzeroth,
         Palette(
             GRAPHITE, R.string.theme_graphite, R.string.theme_graphite_detail,
             background = Color(0xFF0A0B0D), surface = Color(0xFF121417), surfaceVariant = Color(0xFF1A1D22), line = Color(0xFF262A31), line2 = Color(0xFF343A43),
@@ -237,7 +239,7 @@ object Themes {
         if (id == TRUE_BLACK) return ThemeColors.trueBlack(trueBlackHighlight)
         if (id == CUSTOM) return if (customRgbEnabled) customPalette(customColors, rgbHue) else customPalette(customColors)
         if (id == GRADIENT) return ThemeColors.palette(gradientColors.first, gradientColors.second, R.string.theme_gradient, R.string.theme_gradient_detail)
-        return all.firstOrNull { it.id == id } ?: all[0]
+        return all.firstOrNull { it.id == id } ?: all.first { it.id == GRAPHITE }
     }
 }
 

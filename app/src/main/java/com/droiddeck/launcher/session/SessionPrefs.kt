@@ -1057,7 +1057,7 @@ object SessionPrefs {
         prefs(context).edit().putBoolean("directAudio", on).apply()
     }
 
-    fun micEnabled(context: Context): Boolean = prefs(context).getBoolean("mic", false)
+    fun micEnabled(context: Context): Boolean = false // Azeroth Pocket : pas de vocal dans le jeu
 
     fun micAsked(context: Context): Boolean = prefs(context).getBoolean("micAsked", false)
 
@@ -1210,7 +1210,7 @@ object SessionPrefs {
     fun childProcessHandoff(context: Context): Boolean = prefs(context).getBoolean("childProcessHandoff", true)
 
     /** Whether the Plasma desktop, and so its apps and shells, runs as an ordinary user instead of root (native userland only). */
-    fun desktopAsUser(context: Context): Boolean = prefs(context).getBoolean("desktopAsUser", false)
+    fun desktopAsUser(context: Context): Boolean = false // Azeroth Pocket : pas de bureau
 
     fun setDesktopAsUser(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("desktopAsUser", on).apply()
@@ -1652,10 +1652,8 @@ object SessionPrefs {
     const val STARTUP_STEAM = "steam"
     const val STARTUP_DESKTOP = "desktop"
 
-    fun startupSession(context: Context): String {
-        val p = prefs(context)
-        return p.getString("startupSession", null) ?: if (p.getBoolean("runSteamAtStartup", false)) STARTUP_STEAM else STARTUP_OFF
-    }
+    /** Azeroth Pocket : le lancement direct de WoW a son propre réglage (Accueil.direct). */
+    fun startupSession(context: Context): String = STARTUP_OFF
 
     fun setStartupSession(context: Context, id: String) {
         prefs(context).edit().putString("startupSession", id).remove("runSteamAtStartup").apply()
@@ -1815,7 +1813,7 @@ object SessionPrefs {
             ?: first.also { p.edit().putLong("addedAppId:$folderPath", it).apply() }
     }
 
-    fun theme(context: Context): String = prefs(context).getString("theme", "graphite") ?: "graphite"
+    fun theme(context: Context): String = prefs(context).getString("theme", null) ?: com.droiddeck.launcher.ui.Themes.AZEROTH
 
     fun setTheme(context: Context, id: String) {
         prefs(context).edit().putString("theme", id).apply()
@@ -2358,10 +2356,10 @@ object SessionPrefs {
 
     fun suspendPolicy(context: Context, mode: String): String =
         prefs(context).getString("suspendPolicy.${prefMode(mode)}",
-            if (mode == SessionService.MODE_STEAM) SUSPEND_NATIVE else SUSPEND_MANUAL)
+            if (mode == SessionService.MODE_STEAM) SUSPEND_AUTO else SUSPEND_MANUAL)
             ?.let { if (it == LEGACY_SUSPEND_DOWNLOADS) SUSPEND_AUTO else it }
             ?.takeIf { it in setOf(SUSPEND_AUTO, SUSPEND_NATIVE, SUSPEND_MANUAL, SUSPEND_NEVER) }
-            ?.let { if (mode != SessionService.MODE_STEAM && it == SUSPEND_NATIVE) SUSPEND_AUTO else it }
+            ?.let { if (it == SUSPEND_NATIVE) SUSPEND_AUTO else it } // « Natif » attendait Steam
             ?: SUSPEND_MANUAL
 
     fun setSuspendPolicy(context: Context, mode: String, policy: String) {
@@ -2402,11 +2400,8 @@ object SessionPrefs {
         prefs(context).edit().putStringSet(SLOW_USB_DISMISSED, keys.toSet()).apply()
     }
 
-    fun steamDownloadsInBackground(context: Context): Boolean {
-        val prefs = prefs(context)
-        return prefs.getBoolean(STEAM_DOWNLOADS_IN_BACKGROUND, false) ||
-            prefs.getString("suspendPolicy.${SessionService.MODE_STEAM}", null) == LEGACY_SUSPEND_DOWNLOADS
-    }
+    /** Azeroth Pocket : Steam ne télécharge jamais ici. */
+    fun steamDownloadsInBackground(context: Context): Boolean = false
 
     fun setSteamDownloadsInBackground(context: Context, enabled: Boolean) {
         val prefs = prefs(context)

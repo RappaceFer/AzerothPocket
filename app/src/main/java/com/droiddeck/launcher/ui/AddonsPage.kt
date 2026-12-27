@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,7 +71,10 @@ internal fun AddonsPage(s: FrontEndState, a: FrontEndActions, modifier: Modifier
             ?: parDefaut(liste, Accueil.choisie(ctx, liste.mapNotNull { w -> w.jeu.storeId?.let(BattleNet::title)?.code }.distinct()))
     }
     Column(modifier.verticalScroll(rememberScrollState())) {
-        Text("Addons", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = colors.onBackground, modifier = Modifier.padding(bottom = 6.dp))
+        Text("Addons", fontSize = 30.sp, fontWeight = FontWeight.Bold,
+            color = if (LocalPalette.current.azeroth) Color.Unspecified else colors.onBackground,
+            style = if (LocalPalette.current.azeroth) LocalTextStyle.current.merge(TitreAzeroth) else LocalTextStyle.current,
+            modifier = Modifier.padding(bottom = 6.dp))
         Text(
             "StreamingTouch est installé et mis à jour automatiquement. Ajoute ici tes autres addons.",
             fontSize = 14.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 14.dp),

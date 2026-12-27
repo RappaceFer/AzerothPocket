@@ -1,5 +1,7 @@
 package com.droiddeck.launcher.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.ui.platform.testTag
 import com.droiddeck.launcher.R
@@ -158,7 +160,8 @@ internal fun PageHeader(title: String, trailing: @Composable RowScope.() -> Unit
     ) {
         Text(
             title, fontSize = if (LocalNarrowPane.current) 22.sp else 26.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+            color = if (LocalPalette.current.azeroth) Color.Unspecified else MaterialTheme.colorScheme.onBackground, maxLines = 1,
+            style = if (LocalPalette.current.azeroth) LocalTextStyle.current.merge(TitreAzeroth) else LocalTextStyle.current,
         )
         trailing()
     }

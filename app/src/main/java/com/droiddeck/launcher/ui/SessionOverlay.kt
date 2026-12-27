@@ -1138,15 +1138,12 @@ private fun DrawerSessionPage(host: MenuHost, a: DrawerActions, track: (String) 
         SessionPrefs.SUSPEND_AUTO to stringResource(R.string.common_auto),
         SessionPrefs.SUSPEND_MANUAL to stringResource(R.string.mode_suspend_manual),
         SessionPrefs.SUSPEND_NEVER to stringResource(R.string.common_never),
-    ) + if (a.steam) listOf(SessionPrefs.SUSPEND_NATIVE to stringResource(R.string.mode_suspend_native)) else emptyList()
+    )
     SettingsGroup(stringResource(R.string.drawer_session_behavior), key = "session-behavior",
         detail = summary(stringResource(R.string.mode_suspend) + " " + suspendChoices.labelOf(a.suspendPolicy).orEmpty())) {
-        if (a.micAvailable) ToggleRow(host, "microphone", stringResource(R.string.mode_mic),
-            stringResource(R.string.drawer_mic_hint), a.micEnabled,
-            chipModifier = track("microphone"), onChange = a.onMicEnabled)
         ChoiceRow(
             host, "suspend", stringResource(R.string.mode_suspend), null, suspendChoices, a.suspendPolicy,
-            note = stringResource(if (a.steam) R.string.mode_suspend_steam_note else R.string.mode_suspend_note),
+            note = stringResource(R.string.mode_suspend_note),
             chipModifier = track("suspend"), onPick = a.onSuspendPolicy,
         )
         if (a.steam && a.suspendPolicy != SessionPrefs.SUSPEND_NEVER) ToggleRow(

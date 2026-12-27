@@ -213,6 +213,7 @@ private fun Backdrop(art: File?) {
     val pal = LocalPalette.current
     // True black keeps the page unlit: no art wash and no corner glow.
     if (pal.id == Themes.TRUE_BLACK) return
+    if (pal.azeroth && LocalFrost.current == null) { FondAzeroth(); return }
     Crossfade(targetState = art, animationSpec = Motion.tw(700), label = "backdrop") { a ->
         if (a != null && Build.VERSION.SDK_INT >= 31) {
             Box(modifier = Modifier.fillMaxSize().alpha(0.26f).blur(70.dp)) {

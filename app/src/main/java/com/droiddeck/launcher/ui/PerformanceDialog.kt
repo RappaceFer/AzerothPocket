@@ -78,13 +78,12 @@ fun PerformancePage(
     val colors = MaterialTheme.colorScheme
     val coreItems = cores.map { it.core to it.label }
     var showCompatibility by rememberSaveable { mutableStateOf(false) }
-    var hostnameDraft by remember(guestHostname) { mutableStateOf(guestHostname) }
     val jump = SettingsJump.target
     val compatibilityLabels = listOf(
         R.string.perf_glthread, R.string.perf_zink, R.string.perf_noglerror, R.string.perf_gsrealtime,
         R.string.perf_sysmem, R.string.perf_xalia, R.string.perf_esync, R.string.perf_fsync,
         R.string.perf_fastsync,
-        R.string.perf_cursor_composite, R.string.perf_hostname, R.string.perf_desktop_as_user,
+        R.string.perf_cursor_composite,
     ).map { stringResource(it) }
     LaunchedEffect(jump) {
         if (jump != null && jump.label in compatibilityLabels) showCompatibility = true
@@ -178,30 +177,6 @@ fun PerformancePage(
                     host, "cursorcomposite", stringResource(R.string.perf_cursor_composite),
                     stringResource(R.string.perf_cursor_composite_hint),
                     cursorComposite, onChange = onCursorComposite,
-                )
-            }
-            SettingsGroup(stringResource(R.string.perf_identity)) {
-                val valid = SessionPrefs.validGuestHostname(hostnameDraft) != null
-                SettingsRow(
-                    stringResource(R.string.perf_hostname),
-                    if (valid || hostnameDraft.isBlank()) stringResource(R.string.perf_hostname_hint, SessionPrefs.DEFAULT_GUEST_HOSTNAME)
-                    else stringResource(R.string.perf_hostname_invalid),
-                ) {
-                    OutlinedTextField(
-                        hostnameDraft, { v ->
-                            hostnameDraft = v.take(63)
-                            if (hostnameDraft.isBlank() || SessionPrefs.validGuestHostname(hostnameDraft) != null) onGuestHostname(hostnameDraft)
-                        },
-                        singleLine = true, isError = !valid && hostnameDraft.isNotBlank(),
-                        placeholder = { Text(SessionPrefs.DEFAULT_GUEST_HOSTNAME) },
-                        modifier = Modifier.width(220.dp).focusGlide(),
-                    )
-                }
-                ToggleRow(
-                    host, "desktopasuser", stringResource(R.string.perf_desktop_as_user),
-                    stringResource(R.string.perf_desktop_as_user_hint),
-                    desktopAsUser && nativeDesktopAvailable, enabled = nativeDesktopAvailable,
-                    onChange = onDesktopAsUser,
                 )
             }
         }

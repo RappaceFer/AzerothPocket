@@ -367,7 +367,6 @@ fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: 
     if (tab == SheetTab.AUDIO && steam) {
         if (s.directAudio != null && s.mic != null) SettingsGroup(stringResource(R.string.mode_audio)) {
             ToggleRow(host, "da", stringResource(R.string.mode_directaudio), stringResource(R.string.mode_directaudio_hint), s.directAudio, onChange = a.onDirectAudio)
-            ToggleRow(host, "mic", stringResource(R.string.mode_mic), stringResource(R.string.mode_mic_hint), s.mic, onChange = a.onMic)
         }
     }
     if (tab == SheetTab.SESSION) {
@@ -379,17 +378,10 @@ fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: 
                     SessionPrefs.SUSPEND_AUTO to stringResource(R.string.common_auto),
                     SessionPrefs.SUSPEND_MANUAL to stringResource(R.string.mode_suspend_manual),
                     SessionPrefs.SUSPEND_NEVER to stringResource(R.string.common_never),
-                ) + if (steam) listOf(
-                    SessionPrefs.SUSPEND_NATIVE to stringResource(R.string.mode_suspend_native),
-                ) else emptyList(),
+                ),
                 s.suspendPolicy,
-                note = stringResource(if (steam) R.string.mode_suspend_steam_note else R.string.mode_suspend_note),
+                note = stringResource(R.string.mode_suspend_note),
                 onPick = a.onSuspendPolicy,
-            )
-            if (steam && s.suspendPolicy != SessionPrefs.SUSPEND_NEVER) ToggleRow(
-                host, "background-downloads", stringResource(R.string.mode_background_downloads),
-                stringResource(R.string.mode_background_downloads_hint),
-                s.steamDownloadsInBackground, onChange = a.onSteamDownloadsInBackground,
             )
             if (s.syncBackend != null) ChoiceRow(
                 host, "sync", stringResource(R.string.sync_backend_title), stringResource(R.string.sync_backend_hint),
@@ -404,17 +396,6 @@ fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: 
         if (s.pipSupported) SettingsGroup(stringResource(R.string.pip_title)) {
             ToggleRow(host, "pip-auto", stringResource(R.string.pip_auto), null,
                 s.pipAutoEnter, onChange = a.onPipAutoEnter)
-        }
-        SettingsGroup(stringResource(R.string.mode_startup)) {
-            ChoiceRow(
-                host, "startup-session", stringResource(R.string.mode_startup_session),
-                stringResource(R.string.mode_startup_session_hint),
-                listOf(
-                    SessionPrefs.STARTUP_OFF to stringResource(R.string.common_never),
-                    SessionPrefs.STARTUP_STEAM to stringResource(R.string.rail_steam),
-                    SessionPrefs.STARTUP_DESKTOP to stringResource(R.string.rail_desktop),
-                ), s.startupSession, onPick = a.onStartupSession,
-            )
         }
         extras.performance()
     }

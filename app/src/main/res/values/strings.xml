@@ -618,12 +618,12 @@
     <string name="comp_auto_updated">%1$s updated to %2$s.</string>
     <string name="comp_auto_rolled_back">%1$s %2$s closed a game within seconds twice, so Auto went back to %3$s.</string>
     <string name="perf_title">Performance</string>
-    <string name="perf_lede">CPU cores, session fixes and the host name. Applies next session.</string>
+    <string name="perf_lede">CPU cores and session fixes. Applies next session.</string>
     <string name="perf_client_cores_group">Steam client cores</string>
-    <string name="perf_override">Override Steam\'s core choice</string>
-    <string name="perf_override_hint">Pins Steam, its UI helper and gamescope to the cores below.</string>
+    <string name="perf_override">Choose the interface\'s cores</string>
+    <string name="perf_override_hint">Pins the interface and gamescope to the cores below.</string>
     <string name="perf_client_cores">Client cores</string>
-    <string name="perf_client_cores_on">Cores for Steam.</string>
+    <string name="perf_client_cores_on">Cores for the interface.</string>
     <string name="perf_client_cores_off">Turn on the override to choose.</string>
     <string name="perf_game_cores_group">Game cores</string>
     <string name="perf_game_cores">Game cores</string>
@@ -632,7 +632,7 @@
     <string name="perf_pace_cores_hint">Runs a game on the slower cores while it holds a steady frame rate, and back on its usual cores once it falls behind.</string>
     <string name="perf_client_ui">Client interface</string>
     <string name="perf_glthread">Threaded GL</string>
-    <string name="perf_glthread_hint">May make Steam menus more responsive.</string>
+    <string name="perf_glthread_hint">May make menus more responsive.</string>
     <string name="perf_zink">Zink: lazy descriptors</string>
     <string name="perf_zink_hint">Recommended for drivers without descriptor buffers.</string>
     <string name="perf_noglerror">Skip GL error checks</string>
@@ -644,8 +644,8 @@
     <string name="perf_gpuclock">Hold the GPU at its top clock</string>
     <string name="perf_fixes">Session fixes</string>
     <string name="perf_sysmem">Turnip: sysmem rendering</string>
-    <string name="perf_sysmem_hint">Applies to the Steam client and games. Required on Adreno 710/720/722.</string>
-    <string name="perf_xalia">Skip Steam\'s xalia helper</string>
+    <string name="perf_sysmem_hint">Applies to the whole session. Required on Adreno 710/720/722.</string>
+    <string name="perf_xalia">Skip the xalia helper</string>
     <string name="perf_fastsync">droiddeck-ntsync</string>
     <string name="perf_fastsync_hint">A userspace stand-in for the Linux ntsync driver. While it is on, Proton uses it instead of droiddeck-esync and droiddeck-fsync. Works with Proton Experimental ARM64, GE-Proton and proton-cachyos. Applies next session.</string>
     <string name="perf_esync">droiddeck-esync</string>
@@ -946,8 +946,8 @@
     <string name="setup_runtime_update">%1$s · update available</string>
     <string name="setup_runtime_current">%1$s · up to date</string>
     <string name="setup_limit">Child-process limit</string>
-    <string name="setup_limit_on">On · Android may close Steam. Turning it off takes a minute.</string>
-    <string name="setup_limit_unset">Not set · Android may close Steam. Turning it off takes a minute.</string>
+    <string name="setup_limit_on">On · Android may close WoW. Turning it off takes a minute.</string>
+    <string name="setup_limit_unset">Not set · Android may close WoW. Turning it off takes a minute.</string>
     <string name="setup_limit_unknown">Couldn\'t be checked · turning it off takes a minute.</string>
     <string name="setup_fix_it">Fix it</string>
     <string name="setup_details">Details</string>
@@ -994,7 +994,7 @@
     <string name="setup_clear_logs">Clear logs</string>
     <string name="setup_log_sessions">Available session logs</string>
     <string name="setup_log_empty">No saved session logs yet.</string>
-    <string name="setup_log_export_hint">Shared and saved ZIPs include the selected session plus related Steam, store, tool, and Battle.net diagnostics.</string>
+    <string name="setup_log_export_hint">Shared and saved ZIPs include the selected session plus related Battle.net and tool diagnostics.</string>
     <string name="setup_log_size_date">%1$s · %2$s</string>
     <string name="setup_log_current">Current session</string>
     <string name="setup_log_share">Share</string>
@@ -1009,7 +1009,7 @@
     <string name="setup_reset_settings_hint">Puts every setting back to its default</string>
     <string name="setup_reset_settings_button">Reset</string>
     <string name="setup_reset_settings_title">Reset all settings?</string>
-    <string name="setup_reset_settings_body">Display, performance, controller, theme, language and launcher settings go back to their defaults. Your games, Steam sign-in, store accounts, downloaded drivers and storage folders are kept.</string>
+    <string name="setup_reset_settings_body">Display, performance, controller, theme, language and launcher settings go back to their defaults. Your WoW, Battle.net sign-in, downloaded drivers and storage folders are kept.</string>
     <string name="setup_reset_settings_profiles">Also reset game profiles (each game\'s Proton, FEX, components and environment, and the Default profile\'s environment)</string>
     <string name="setup_reset_settings_session_running">Stop the session before resetting settings.</string>
     <string name="setup_reset_settings_partial">Settings were reset, but some parts could not be. The logs have the details.</string>
@@ -1018,7 +1018,7 @@
     <string name="setup_sign_in_first">Sign in to Steam first</string>
     <string name="setup_launcher">Launcher</string>
     <string name="setup_language">Language</string>
-    <string name="setup_language_hint">Steam uses it too, from the next time it starts.</string>
+    <string name="setup_language_hint">The language of the app\'s menus.</string>
     <string name="setup_language_system">System default (%1$s)</string>
     <string name="setup_language_system_short">System default</string>
     <string name="setup_app_scale">App scale</string>
@@ -1040,7 +1040,7 @@
     <string name="setup_launcher_orientation_auto">Follow device rotation</string>
     <string name="setup_orientation_portrait">Portrait</string>
     <string name="setup_session_orientation">Session orientation</string>
-    <string name="setup_session_orientation_hint">Applies to Steam, games, desktop, and the controller editor. Resolution presets rotate with the session; when one orientation follows the other, custom width and height flip to match.</string>
+    <string name="setup_session_orientation_hint">Applies to the game and the controller editor. Resolution presets rotate with the session; when one orientation follows the other, custom width and height flip to match.</string>
     <string name="setup_orientation_auto">Automatic landscape</string>
     <string name="setup_orientation_landscape">Landscape</string>
     <string name="setup_orientation_reverse">Reverse landscape</string>
@@ -1549,7 +1549,7 @@
     <string name="setup_frost_card_transparency">Card transparency</string>
     <string name="setup_frost_card_transparency_hint">How much of the wallpaper shows through cards.</string>
     <string name="setup_low_storage_warning">Warn when storage is low</string>
-    <string name="setup_low_storage_warning_hint">Ask before starting Steam when free space is under 10 GB.</string>
+    <string name="setup_low_storage_warning_hint">Ask before starting WoW when free space is under 10 GB.</string>
     <string name="ctrl_layout">Layout</string>
     <string name="ctrl_edit">Edit</string>
     <string name="ctrl_reset">Reset</string>
@@ -3348,7 +3348,7 @@
     <string name="setup_group_display">Display</string>
     <string name="setup_group_input">Input</string>
     <string name="setup_session_display">Session display</string>
-    <string name="setup_session_display_hint">Fullscreen and orientation for Steam and Desktop.</string>
+    <string name="setup_session_display_hint">Fullscreen and orientation while playing.</string>
     <string name="setup_expand_open">Open</string>
     <string name="setup_performance_cpu">CPU</string>
     <string name="setup_performance_graphics">Graphics</string>
@@ -4479,7 +4479,7 @@
     <string name="settings_search_history_clear">Clear search history</string>
     <string name="settings_place_settings">Settings</string>
     <string name="settings_place_drawer">In-game menu</string>
-    <string name="settings_place_sheet">Steam or Desktop options (swipe up)</string>
+    <string name="settings_place_sheet">WoW options</string>
     <string name="settings_place_steam_qam">Steam quick menu (•••)</string>
     <string name="dev_group_diagnostics">Diagnostics</string>
     <string name="dev_group_previews">UI previews</string>
@@ -4543,7 +4543,7 @@
     <string name="sheet_scope_desktop">Desktop defaults · used each time Desktop starts</string>
     <string name="sheet_scope_other">Defaults · used each time this mode starts</string>
     <string name="sheet_all_settings">All settings</string>
-    <string name="sheet_all_settings_hint">Applies to every mode</string>
+    <string name="sheet_all_settings_hint">For the whole app</string>
     <string name="drawer_frame_limit_steam">Set in Steam</string>
     <string name="drawer_frame_limit_steam_hint">Steam games use the Frame Limit in Steam\'s quick menu › Performance</string>
     <string name="drawer_open_steam_qam">Open</string>
@@ -4594,5 +4594,7 @@
     <string name="steam_store_session_wait">Pause the Steam download first</string>
     <string name="steam_store_linux_build">This game installs its Linux build. Install it from Steam.</string>
     <string name="producer_acquire_fences">Direct game frames (experimental)</string>
-    <string name="producer_acquire_fences_summary">With Zero-copy enabled, compatible Steam games can avoid a frame copy. Takes effect next session.</string>
+    <string name="producer_acquire_fences_summary">With Zero-copy enabled, a frame copy can be avoided. Takes effect next session.</string>
+    <string name="theme_azeroth">Azeroth</string>
+    <string name="theme_azeroth_detail">Old gold on a starry night: mountains, a golden seal and arcane light.</string>
 </resources>
