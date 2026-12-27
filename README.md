@@ -17,7 +17,7 @@ World of Warcraft on an Android phone or tablet, running **on the device itself*
 - **Streaming Touch addon included**: spell arc, bags, minimap and unit frames, laid out for phone or tablet.
 - **Less heat**: frame limit (20, 24, 30 or 60), Economy preset, 60 Hz screen.
 - **Picture**: three resolutions (Light, Sharp, Very sharp) five looks (Normal, Sharp, Divine, Fairytale, Dark), your own sliders and optional edge smoothing, changed live from the in-game Grimoire.
-- **Addons**: browse and install from the app. WoWInterface works right away. CurseForge (from version 1.3) needs your own API key, kept on your device; none is included.
+- **Addons**: browse and install from the app. WoWInterface works right away. With several WoW versions installed, you choose which one receives them (from 1.3.1). CurseForge (from version 1.3) needs your own API key, kept on your device; none is included.
 
 ## In game
 
@@ -67,7 +67,7 @@ World of Warcraft sur un téléphone ou une tablette Android, **directement sur 
 - **Moins de chauffe** : 20, 24, 30 ou 60 images par seconde, préréglage Économie, écran à 60 Hz.
 - **Image** : trois définitions (Légère, Nette, Très nette) cinq ambiances (Normal, Net, Divin, Féerique, Sombre), tes propres curseurs et un lissage des bords au choix, en direct depuis le Grimoire.
 - **Mesuré en jeu** : sur une Xiaomi Pad 8, après 1 h 03, batterie à 35 °C et 19,9 images par seconde en moyenne (limite à 20). Un seul appareil, une seule partie : le tien peut donner autre chose.
-- **Addons** : à chercher et installer depuis l'appli. WoWInterface marche tout de suite. CurseForge (à partir de la version 1.3) demande ta propre clé API, gardée sur ton appareil ; aucune n'est fournie.
+- **Addons** : à chercher et installer depuis l'appli. WoWInterface marche tout de suite. Avec plusieurs WoW installés, tu choisis lequel les reçoit (à partir de la 1.3.1). CurseForge (à partir de la version 1.3) demande ta propre clé API, gardée sur ton appareil ; aucune n'est fournie.
 
 **Installation** : Android 9 ou plus, 64 bits, Adreno 730 ou plus conseillé (testé seulement sur POCO F7 et Xiaomi Pad 8). Installe l'APK des
 **Releases**, laisse l'appli télécharger le système, connecte-toi à Battle.net et installe WoW (environ 50 Go pour Forever).
