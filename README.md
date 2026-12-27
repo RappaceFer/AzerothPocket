@@ -31,6 +31,8 @@ This capture was taken on a Xiaomi Pad 8 after **1 h 03 of play**: battery at **
 2. Download the APK from **Releases** and install it.
 3. Open it, let it download the Linux runtime, then sign in to Battle.net and install WoW. Allow for WoW's own size (about 50 GB for Forever).
 
+**If Battle.net fails, freezes or shows "unexpected error" while installing:** on the home page open Options → Session → Wine sync, pick **wineserver**, close the session completely and start again. Once WoW is installed, go back to **esync** to play: wineserver makes the device run hotter.
+
 You need your own Battle.net account and game. No game file is included. Playing this way is not supported by Blizzard: you use it at your own risk.
 
 ## Build
@@ -71,6 +73,8 @@ World of Warcraft sur un téléphone ou une tablette Android, **directement sur 
 
 **Installation** : Android 9 ou plus, 64 bits, Adreno 730 ou plus conseillé (testé seulement sur POCO F7 et Xiaomi Pad 8). Installe l'APK des
 **Releases**, laisse l'appli télécharger le système, connecte-toi à Battle.net et installe WoW (environ 50 Go pour Forever).
+
+**Si l'installation de Battle.net plante, se fige ou affiche « unexpected error » :** à l'accueil, ouvre Options → Session → Synchronisation Wine, choisis **wineserver**, ferme complètement la session et relance. Une fois WoW installé, remets **esync** pour jouer : wineserver fait plus chauffer l'appareil.
 
 Il faut ton compte Battle.net et ton jeu. Aucun fichier du jeu n'est fourni. Blizzard ne prend pas en charge cette façon de jouer : c'est à tes risques.
 
