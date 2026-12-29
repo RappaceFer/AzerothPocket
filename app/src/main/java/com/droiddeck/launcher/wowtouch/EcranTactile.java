@@ -470,7 +470,7 @@ public final class EcranTactile extends View implements Doigts.Sortie, ActionTac
         // Azeroth Pocket : l'image va droit à l'écran, on ne peut pas y lire le petit carré. L'appli redit donc
         // souvent l'allure voulue : l'addon ne bascule que si le jeu n'y est pas (une touche perdue se rattrape seule).
         if (TouchConfig.marcheSure(getContext())) {
-            if (doigts != null && doigts.joystickBouge() && doigts.depuisMarche() > 1_000_000_000L
+            if (doigts != null && doigts.joystickBouge() && doigts.depuisMarche() > (doigts.enMarche() ? 450_000_000L : 1_000_000_000L)
                     && TouchConfig.marcheProgressive(getContext())) doigts.corrigeMarche();
             return;
         }
