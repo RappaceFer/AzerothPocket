@@ -20,7 +20,7 @@ import java.nio.ByteOrder;
  * fond sans l'agrandir : à la bonne taille, il remplit tout. droiddeck-battlenet le copie ensuite chez Windows.
  */
 public final class FondBnet {
-    private static final int VERSION = 2; // à changer avec l'image
+    private static final int VERSION = 3; // à changer avec l'image
     private FondBnet() {}
 
     public static void ecrire(Context c, File racine, int w, int h) {
@@ -32,7 +32,7 @@ public final class FondBnet {
             dossier.mkdirs();
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
-            Bitmap art = BitmapFactory.decodeResource(c.getResources(), R.drawable.ap_bnet, o);
+            Bitmap art = BitmapFactory.decodeResource(c.getResources(), w > h * 1.85f ? R.drawable.ap_bnet_large : R.drawable.ap_bnet, o); // écran allongé : scène plus large
             int aw = art.getWidth(), ah = art.getHeight();
             float k = Math.max(w / (float) aw, h / (float) ah);
             int sw = Math.min(aw, Math.round(w / k)), sh = Math.min(ah, Math.round(h / k));
@@ -60,6 +60,8 @@ public final class FondBnet {
             }
             b.recycle();
             if (!attente.renameTo(cible)) attente.delete();
+            // Les fonds des versions d'avant, à la même taille, ne servent plus.
+            for (int v = 1; v < VERSION; v++) new File(dossier, "azeroth-fond-" + w + "x" + h + "-" + v + ".bmp").delete();
         } catch (Throwable e) {
             Log.w("AzerothPocket", "fond de Battle.net", e);
         }

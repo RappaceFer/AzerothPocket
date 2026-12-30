@@ -527,7 +527,7 @@ def dpi(root):
 # Azeroth Pocket : notre fond d'écran, écrit par l'appli à la taille exacte de l'écran (wowtouch/FondBnet.java).
 def azeroth_wallpaper(root):
     width, height = desktop_size()
-    name = "azeroth-fond-%dx%d-2.bmp" % (width, height)
+    name = "azeroth-fond-%dx%d-3.bmp" % (width, height)
     art = os.path.join("/usr/local/share/droiddeck", name)
     reg = os.path.join(prefix(root), "pfx", "user.reg")
     if not os.path.isfile(reg) or not os.path.isfile(art):
