@@ -88,6 +88,32 @@ class SessionService : Service() {
     private var xrActivityVisible = false
     private var signInHold = false
     private val browserHandoff = BrowserHandoff(BROWSER_HANDOFF_TIMEOUT_MS)
+    // Azeroth Pocket : depuis quand WoW est caché avec « 10 min » (0 = visible).
+    private var cacheDepuis = 0L
+    private val dixMinutesEcoulees = Runnable {
+        suspendAttemptFailed = false
+        updateSuspendPolicy()
+    }
+
+    /** WoW est caché : lance le compte à rebours une seule fois ; vrai quand les 10 minutes sont passées. */
+    private fun dixMinutesPassees(hidden: Boolean): Boolean {
+        if (suspendPolicy != SessionPrefs.SUSPEND_TEN || !hidden) {
+            if (cacheDepuis != 0L) {
+                cacheDepuis = 0L
+                mainHandler.removeCallbacks(dixMinutesEcoulees)
+                if (!SessionState.suspended) refreshNotification()
+            }
+            return false
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (cacheDepuis == 0L) {
+            cacheDepuis = now
+            SessionEvents.record("session.background_grace", mapOf("ms" to SessionPrefs.TEN_MS))
+            mainHandler.postDelayed(dixMinutesEcoulees, SessionPrefs.TEN_MS)
+            if (!SessionState.suspended) refreshNotification()
+        }
+        return now - cacheDepuis >= SessionPrefs.TEN_MS - 500
+    }
     private val browserHandoffExpired = Runnable {
         suspendAttemptFailed = false
         updateSuspendPolicy()
@@ -392,6 +418,8 @@ class SessionService : Service() {
         SessionState.manualPause = false
         SessionState.pipActive = false
         pipTask = false
+        cacheDepuis = 0L
+        mainHandler.removeCallbacks(dixMinutesEcoulees)
         SessionState.program = intent?.getStringExtra(EXTRA_PROGRAM)
         SessionState.programArgs = intent?.getStringArrayExtra(EXTRA_PROGRAM_ARGS)?.toList().orEmpty()
         SessionState.steamUi = intent?.getStringExtra(EXTRA_STEAM_UI)
@@ -1055,7 +1083,10 @@ class SessionService : Service() {
             com.droiddeck.launcher.core.AppLanguage.effective(this),
             com.droiddeck.launcher.core.AppLanguage.system(this).country,
         ))
-        guest.add("TZ=" + java.util.TimeZone.getDefault().id)
+        // Le decalage du moment en clair (LOC-1:00) et pas Europe/Zurich : WoW, programme Windows, lit TZ lui-meme
+        // et ne comprend pas les noms de ville, il retombait sur l'heure de Londres.
+        val decalage = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
+        guest.add("TZ=LOC%s%d:%02d".format(java.util.Locale.ROOT, if (decalage >= 0) "-" else "+", Math.abs(decalage) / 60, Math.abs(decalage) % 60))
         if (SessionState.mode == MODE_STEAM) SessionPrefs.pendingShaderPrecache(this)?.let { guest.add("DD_SHADER_PRECACHE=" + if (it) "1" else "0") }
         guest.add("DD_VALVE_PROTON=" + if (SessionPrefs.ownProtonFirst(this)) "0" else "1")
         guest.add("XDG_RUNTIME_DIR=" + LinuxRuntime.GUEST_RUNTIME_DIR)
@@ -2131,6 +2162,7 @@ class SessionService : Service() {
         } else if (!hidden && !SessionState.suspended) {
             manualPauseRequested = false
         }
+        val dixPassees = dixMinutesPassees(hidden)
         val controller = suspendController ?: return
         if (downloadsBlockingSuspend && !manualHold) acquireLocks()
         val steamPause = SessionState.mode == MODE_STEAM && (manualHold || !downloadsBlockingSuspend && when (suspendPolicy) {
@@ -2147,6 +2179,8 @@ class SessionService : Service() {
         val prepared = SessionState.mode != MODE_STEAM || nativeSleepReady
         val shouldSuspend = steamSleepToken != null || (manualHold && prepared) || when (suspendPolicy) {
             SessionPrefs.SUSPEND_AUTO -> hidden && prepared && !downloadsBlockingSuspend
+            // Une fois en pause, elle le reste tant qu'on n'est pas revenu dans l'appli.
+            SessionPrefs.SUSPEND_TEN -> dixPassees
             SessionPrefs.SUSPEND_NATIVE -> hidden && nativeSleepReady && !downloadsBlockingSuspend
             SessionPrefs.SUSPEND_MANUAL -> manualPauseRequested && prepared && !downloadsBlockingSuspend
             else -> false
@@ -2319,6 +2353,8 @@ class SessionService : Service() {
                 SessionState.resumeRequested = false
                 SessionState.resuming = false
                 SessionState.resumeFailed = false
+                cacheDepuis = 0L
+                mainHandler.removeCallbacks(dixMinutesEcoulees)
                 manualHold = false
                 SessionState.manualPause = false
                 SessionState.pipActive = false
@@ -2590,6 +2626,7 @@ class SessionService : Service() {
             .setContentText(getString(
                 when {
                     SessionState.suspended -> R.string.session_notification_paused
+                    cacheDepuis != 0L -> R.string.session_notification_ten
                     downloadsKeepAwake() -> R.string.session_notification_downloads
                     else -> R.string.session_notification
                 }

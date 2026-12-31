@@ -118,7 +118,8 @@ internal fun Pane(
             selected.startsWith("sound:") -> s.soundtracks.firstOrNull { "sound:${it.appId}" == selected }?.let { it.hero ?: it.art }
             else -> null
         }
-        Backdrop(backdropArt)
+        // L'accueil a sa propre pluie, par-dessus les actus.
+        Backdrop(backdropArt, pluie = selected != "steam" || (s.pageKey != null && page != null) || com.droiddeck.launcher.frontend.SteamFeatured.actus.isEmpty())
         val pal = LocalPalette.current
         val pages = remember { HashMap<String, @Composable () -> Unit>() }
         val origins = remember { HashMap<String, Origin>() }
@@ -208,12 +209,12 @@ internal fun inPane(o: Origin): Origin =
     if (o.bounds.right > 0f) o else o.translate(Offset(-o.bounds.right + o.bounds.width / 2f, 0f))
 
 @Composable
-private fun Backdrop(art: File?) {
+private fun Backdrop(art: File?, pluie: Boolean) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     // True black keeps the page unlit: no art wash and no corner glow.
     if (pal.id == Themes.TRUE_BLACK) return
-    if (pal.azeroth && LocalFrost.current == null) { FondAzeroth(); return }
+    if (pal.azeroth && LocalFrost.current == null) { FondAzeroth(); if (pluie) PluieAzeroth(0.34f); return }
     Crossfade(targetState = art, animationSpec = Motion.tw(700), label = "backdrop") { a ->
         if (a != null && Build.VERSION.SDK_INT >= 31) {
             Box(modifier = Modifier.fillMaxSize().alpha(0.26f).blur(70.dp)) {

@@ -1373,7 +1373,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                     SessionAchievements(inFront.game, inFront.title, onClose = ::closeAchievements)
                 }
                 com.droiddeck.launcher.ui.AchievementNotificationOverlay()
-                val autoResume = suspendPolicy == SessionPrefs.SUSPEND_AUTO || suspendPolicy == SessionPrefs.SUSPEND_NATIVE
+                val autoResume = suspendPolicy == SessionPrefs.SUSPEND_AUTO || suspendPolicy == SessionPrefs.SUSPEND_TEN || suspendPolicy == SessionPrefs.SUSPEND_NATIVE
                 LaunchedEffect(SessionState.manualPause, SessionState.suspended) {
                     if (!SessionState.manualPause && !SessionState.suspended) pauseAnimated = false
                 }
@@ -5930,8 +5930,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
     override fun deconnecter() { SessionService.stop(this); finish() }
     override fun startWowTouchDictation() {
-        Toast.makeText(this, "Dictée : bientôt dans Azeroth Pocket. Le clavier s'ouvre.", Toast.LENGTH_SHORT).show()
-        togglePcKeyboard()
+        com.droiddeck.launcher.wowtouch.Dictee.lancer(this, pontTactile)
     }
     override fun toggleKeyboard() { togglePcKeyboard() }
     override fun toucheJeu(evdev: Int, bas: Boolean) { if (evdev > 0) heldKeys.set(4, evdev, bas) }
@@ -6528,6 +6527,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     override fun onPause() {
+        com.droiddeck.launcher.wowtouch.Dictee.fermer()
         departureCleanup()
         super.onPause()
     }
@@ -7035,6 +7035,12 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == com.droiddeck.launcher.wowtouch.Dictee.DEMANDE_MICRO) {
+            // Le temps que la session reprenne après la question d'Android.
+            val oui = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            uiHandler.postDelayed({ if (!isFinishing) com.droiddeck.launcher.wowtouch.Dictee.reponseMicro(this, pontTactile, oui) }, 400)
+            return
+        }
         if (requestCode != REQUEST_BLUETOOTH || grantResults.firstOrNull() != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         steamController?.stop()
         steamController = SteamControllerBle(this, inputRouter).also { it.start() }

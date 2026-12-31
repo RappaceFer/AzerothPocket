@@ -33,6 +33,15 @@ class App : Application() {
                 it.edit().putBoolean("themeAzerothPose", true).apply()
             }
         }
+        // Une fois : « Auto » et « Manuel » coupaient WoW dès qu'on quittait l'appli ; « 10 min » les remplace. « Jamais » est gardé.
+        getSharedPreferences("azeroth_pocket", 0).let {
+            if (!it.getBoolean("dixMinutesPose", false)) {
+                val mode = com.droiddeck.launcher.session.SessionService.MODE_RUN
+                if (com.droiddeck.launcher.session.SessionPrefs.suspendPolicy(this, mode) != com.droiddeck.launcher.session.SessionPrefs.SUSPEND_NEVER)
+                    com.droiddeck.launcher.session.SessionPrefs.setSuspendPolicy(this, mode, com.droiddeck.launcher.session.SessionPrefs.SUSPEND_TEN)
+                it.edit().putBoolean("dixMinutesPose", true).apply()
+            }
+        }
         com.droiddeck.launcher.ui.Themes.loadGradient(this)
         com.droiddeck.launcher.ui.BuildWatermark.install(this)
         val process = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName()

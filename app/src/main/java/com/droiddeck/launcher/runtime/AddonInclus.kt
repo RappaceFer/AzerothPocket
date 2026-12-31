@@ -14,9 +14,9 @@ import java.io.File
 object AddonInclus {
     private const val TAG = "AddonInclus"
     const val NOM = "StreamingTouch"
-    const val VERSION = "4.1.6"
+    const val VERSION = "4.1.7"
     /** Empreinte de la copie livrée (fichier AzerothPocket.txt) : même version mais contenu changé, on la repose. */
-    private const val EMPREINTE = "1e6a966f7397655d"
+    private const val EMPREINTE = "5f23ad9ac4ff3cc2"
     private const val ASSET = "azeroth/StreamingTouch.zip"
 
     @Synchronized

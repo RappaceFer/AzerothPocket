@@ -68,7 +68,8 @@
     </string-array>
     <string name="session_channel">Session</string>
     <string name="session_channel_description">Shows while a Steam or desktop session is open</string>
-    <string name="session_notification">Steam is running</string>
+    <string name="session_notification">WoW is running</string>
+    <string name="session_notification_ten">WoW stays connected for 10 minutes at most, then pauses</string>
     <string name="session_notification_downloads">Steam download active</string>
     <string name="session_notification_paused">Session paused - tap Resume when ready</string>
     <string name="resume_session">Resume</string>
@@ -343,12 +344,13 @@
     <string name="mode_session">Session</string>
     <string name="mode_suspend">Background behavior</string>
     <string name="mode_suspend_hint">When the app is hidden or the screen turns off.</string>
+    <string name="mode_suspend_ten">10 min</string>
     <string name="mode_suspend_manual">Manual</string>
     <string name="mode_suspend_native">Native</string>
     <string name="mode_suspend_steam_note">Auto pauses and resumes when shown. Native prepares Steam for sleep first. Manual waits for Resume. Never keeps running.</string>
     <string name="mode_background_downloads">Keep downloads running</string>
     <string name="mode_background_downloads_hint">Delay background suspension while Steam is actively downloading.</string>
-    <string name="mode_suspend_note">Auto pauses in the background and resumes when shown. Manual waits for Resume. Never keeps running.</string>
+    <string name="mode_suspend_note">10 min: WoW stays connected for up to 10 minutes, then pauses. Auto pauses in the background and resumes when shown. Manual waits for Resume. Never keeps running.</string>
     <string name="mode_startup">Startup</string>
     <string name="mode_startup_session">Open at launch</string>
     <string name="mode_startup_session_hint">Starts this session when Azeroth Pocket launches.</string>

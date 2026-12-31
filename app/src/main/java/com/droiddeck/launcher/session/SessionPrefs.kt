@@ -23,6 +23,9 @@ object SessionPrefs {
     const val SUSPEND_NATIVE = "native"
     const val SUSPEND_MANUAL = "manual"
     const val SUSPEND_NEVER = "never"
+    /** Azeroth Pocket : WoW reste connecté 10 minutes en arrière-plan ou écran éteint, puis pause. */
+    const val SUSPEND_TEN = "ten"
+    const val TEN_MS = 10 * 60_000L
     private const val LEGACY_SUSPEND_DOWNLOADS = "downloads"
     private const val STEAM_DOWNLOADS_IN_BACKGROUND = "steamDownloadsInBackground"
     private const val DECKY_ZIP_WARNING_SEEN = "deckyZipWarningSeen"
@@ -2356,14 +2359,14 @@ object SessionPrefs {
 
     fun suspendPolicy(context: Context, mode: String): String =
         prefs(context).getString("suspendPolicy.${prefMode(mode)}",
-            if (mode == SessionService.MODE_STEAM) SUSPEND_AUTO else SUSPEND_MANUAL)
+            SUSPEND_TEN)
             ?.let { if (it == LEGACY_SUSPEND_DOWNLOADS) SUSPEND_AUTO else it }
-            ?.takeIf { it in setOf(SUSPEND_AUTO, SUSPEND_NATIVE, SUSPEND_MANUAL, SUSPEND_NEVER) }
+            ?.takeIf { it in setOf(SUSPEND_AUTO, SUSPEND_NATIVE, SUSPEND_MANUAL, SUSPEND_NEVER, SUSPEND_TEN) }
             ?.let { if (it == SUSPEND_NATIVE) SUSPEND_AUTO else it } // « Natif » attendait Steam
             ?: SUSPEND_MANUAL
 
     fun setSuspendPolicy(context: Context, mode: String, policy: String) {
-        val normalized = policy.takeIf { it in setOf(SUSPEND_AUTO, SUSPEND_MANUAL, SUSPEND_NEVER) ||
+        val normalized = policy.takeIf { it in setOf(SUSPEND_AUTO, SUSPEND_MANUAL, SUSPEND_NEVER, SUSPEND_TEN) ||
             (it == SUSPEND_NATIVE && mode == SessionService.MODE_STEAM) }
             ?: SUSPEND_MANUAL
         val prefs = prefs(context)

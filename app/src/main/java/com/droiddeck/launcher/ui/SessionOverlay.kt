@@ -1135,6 +1135,7 @@ private fun DrawerSessionPage(host: MenuHost, a: DrawerActions, track: (String) 
         }
     }
     val suspendChoices = listOf(
+        SessionPrefs.SUSPEND_TEN to stringResource(R.string.mode_suspend_ten),
         SessionPrefs.SUSPEND_AUTO to stringResource(R.string.common_auto),
         SessionPrefs.SUSPEND_MANUAL to stringResource(R.string.mode_suspend_manual),
         SessionPrefs.SUSPEND_NEVER to stringResource(R.string.common_never),

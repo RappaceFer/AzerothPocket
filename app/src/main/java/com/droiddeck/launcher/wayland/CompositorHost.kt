@@ -74,6 +74,7 @@ object CompositorHost {
         WaylandCompositor.nativeSetRenderOnCommit(SessionPrefs.renderOnCommit(context))
         blackFrameInsertion = SessionPrefs.blackFrameInsertion(context)
         WaylandCompositor.nativeSetBlackFrameInsertion(blackFrameInsertion)
+        cache = false
         pace(refreshHz, fpsLimit, layerFpsLimit)
         if (!SessionState.running) WaylandCompositor.nativeSetOutputSize(outputWidth, outputHeight)
         if (started) {
@@ -105,7 +106,7 @@ object CompositorHost {
 
     @Synchronized
     fun updatePacing(refreshHz: Float, fpsLimit: Int, layerFpsLimit: Int = fpsLimit) {
-        if (started) pace(refreshHz, fpsLimit, layerFpsLimit)
+        if (started && !cache) pace(refreshHz, fpsLimit, layerFpsLimit)
     }
 
     @Synchronized
@@ -164,7 +165,14 @@ object CompositorHost {
         attached = null
         pauseVsync()
         WaylandCompositor.nativeSetSurface(null)
+        // Azeroth Pocket : plus d'image à montrer. Le jeu continue (WoW reste connecté) mais au ralenti,
+        // pour ne pas chauffer dans la poche. L'allure normale revient dans startOrAttach.
+        cache = true
+        WaylandCompositor.nativeSetFpsLimit(IMAGES_CACHE)
     }
+
+    private const val IMAGES_CACHE = 10
+    private var cache = false
 
     private fun resumeVsync() {
         if (vsyncRunning) return

@@ -375,6 +375,7 @@ fun ModeSheetRows(s: ModeSettings, a: ModeSettingsActions, tab: String, extras: 
                 host, "suspend", stringResource(R.string.mode_suspend),
                 stringResource(R.string.mode_suspend_hint),
                 listOf(
+                    SessionPrefs.SUSPEND_TEN to stringResource(R.string.mode_suspend_ten),
                     SessionPrefs.SUSPEND_AUTO to stringResource(R.string.common_auto),
                     SessionPrefs.SUSPEND_MANUAL to stringResource(R.string.mode_suspend_manual),
                     SessionPrefs.SUSPEND_NEVER to stringResource(R.string.common_never),

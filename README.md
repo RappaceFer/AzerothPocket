@@ -15,6 +15,7 @@ World of Warcraft on an Android phone or tablet, running **on the device itself*
 - **Made for WoW only**: Steam, desktop mode, emulators and other stores are gone.
 - **Touch controls**: two sticks, round menu, keyboard, tap and double-tap gestures (from [StreamTouch](https://github.com/RappaceFer/StreamTouch)).
 - **Streaming Touch addon included**: spell arc, bags, minimap and unit frames, laid out for phone or tablet.
+- **From 1.3.3**: dictation on the game keyboard, a basket at merchants, and WoW stays connected for up to 10 minutes in the background.
 - **Less heat**: frame limit (20, 24, 30 or 60), Economy preset, 60 Hz screen.
 - **Picture**: three resolutions (Light, Sharp, Very sharp) five looks (Normal, Sharp, Divine, Fairytale, Dark), your own sliders and optional edge smoothing, changed live from the in-game Grimoire.
 - **Addons**: browse and install from the app. WoWInterface works right away. With several WoW versions installed, you choose which one receives them (from 1.3.1). CurseForge (from version 1.3) needs your own API key, kept on your device; none is included.
@@ -66,6 +67,7 @@ World of Warcraft sur un téléphone ou une tablette Android, **directement sur 
 - **Seulement pour WoW** : Steam, le bureau, les émulateurs et les autres boutiques sont retirés.
 - **Commandes tactiles** : deux joysticks, menu rond, clavier, gestes (repris de StreamTouch).
 - **Addon Streaming Touch inclus** : arc de sorts, sacs, mini-carte et cadres, placés pour téléphone ou tablette.
+- **À partir de la 1.3.3** : dictée au clavier, panier chez les marchands, et WoW reste connecté jusqu'à 10 minutes en arrière-plan.
 - **Moins de chauffe** : 20, 24, 30 ou 60 images par seconde, préréglage Économie, écran à 60 Hz.
 - **Image** : trois définitions (Légère, Nette, Très nette) cinq ambiances (Normal, Net, Divin, Féerique, Sombre), tes propres curseurs et un lissage des bords au choix, en direct depuis le Grimoire.
 - **Mesuré en jeu** : sur une Xiaomi Pad 8, après 1 h 03, batterie à 35 °C et 19,9 images par seconde en moyenne (limite à 20). Un seul appareil, une seule partie : le tien peut donner autre chose.

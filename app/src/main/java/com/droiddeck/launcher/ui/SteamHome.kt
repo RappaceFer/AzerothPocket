@@ -161,6 +161,7 @@ internal fun SteamHome(s: FrontEndState, a: FrontEndActions, modifier: Modifier)
         },
         scrim = { if (games.size >= WALL_MIN_GAMES || com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty()) {
             WallFade(bottomWhenTall = true)
+            if (LocalPalette.current.azeroth && com.droiddeck.launcher.frontend.SteamFeatured.actus.isNotEmpty()) PluieAzeroth(0.55f)
             Box(Modifier.fillMaxSize().ombreAccueil(MaterialTheme.colorScheme.background))
         } },
         words = {
