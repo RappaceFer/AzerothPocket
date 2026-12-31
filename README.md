@@ -13,7 +13,7 @@ World of Warcraft on an Android phone or tablet, running **on the device itself*
 ## What it adds
 
 - **Made for WoW only**: Steam, desktop mode, emulators and other stores are gone.
-- **Touch controls**: two sticks, round menu, keyboard, tap and double-tap gestures (from [StreamTouch](https://github.com/RappaceFer/StreamTouch)).
+- **Touch controls**: two sticks, round menu, keyboard, tap and double-tap gestures (from [Azeroth Portal](https://github.com/RappaceFer/AzerothPortal)).
 - **Streaming Touch addon included**: spell arc, bags, minimap and unit frames, laid out for phone or tablet.
 - **From 1.3.3**: dictation on the game keyboard, a basket at merchants, and WoW stays connected for up to 10 minutes in the background.
 - **Less heat**: frame limit (20, 24, 30 or 60), Economy preset, 60 Hz screen.
@@ -39,7 +39,7 @@ You need your own Battle.net account and game. No game file is included. Playing
 ## Build
 
 Same tools as DroidDeck, see [README-DroidDeck.md](README-DroidDeck.md). The addon in `app/src/main/assets/azeroth/StreamingTouch.zip` is the
-[Streaming Touch](https://github.com/RappaceFer/StreamTouch) addon plus two app-only files, `AzerothPocketBase.lua` and `AzerothPocket.lua`.
+[Streaming Touch](https://github.com/RappaceFer/StreamingTouch) addon plus two app-only files, `AzerothPocketBase.lua` and `AzerothPocket.lua`.
 
 ## Credits and licences
 
